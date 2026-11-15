@@ -339,6 +339,19 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 .rail .nav .ln{color:#E4BFCA}
 .rail .nav .ck{color:var(--ngu-green)} .rail .nav a.cur .ck{color:#1C2A1A}
 .rail .nav .grp{color:var(--ngu-cream);letter-spacing:.3em}
+.qtabwrap{margin-top:28px;border-top:2px solid var(--line,#e5d9dc);padding-top:14px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:6px 0}
+@media(max-width:600px){.qtabs button{padding:7px 11px;font-size:13px}}
+.qtabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.qtabs button.on{background:var(--ngu,#7a0c2e);border-color:var(--ngu,#7a0c2e);color:#fff}
+.nav details.navg{margin:2px 0}
+.nav details.navg>summary.grp{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;margin:4px 0 0;border-radius:8px;user-select:none}
+.nav details.navg>summary.grp::-webkit-details-marker{display:none}
+.nav details.navg>summary.grp::before{content:'▸';font-size:11px;transition:transform .15s}
+.nav details.navg[open]>summary.grp::before{transform:rotate(90deg)}
+.nav details.navg>summary.grp:hover{background:rgba(255,255,255,.08)}
+.nav details.navg>summary .gn{margin-left:auto;font-size:10px;opacity:.6;letter-spacing:0}
+.nav details.navg>a{margin-left:10px}
 @media (max-width:860px){.topbar{background:var(--ngu);border-bottom:3px solid var(--ngu-green)}.topbar .brand{color:#fff}}
 .btn,.chip,.whyb{border-radius:6px}
 .box{border-left:5px solid var(--accent)}
@@ -485,8 +498,8 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
   const CAN_SYNC = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === 'localhost' || window.SYNC_FORCE;
   const SDK = window.SYNC_SDK || 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
   const NOTES = 'study-notes';
-  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html' };
-  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', home: 'Front page' };
+  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html', cy: 'cy.html', nw: 'nw.html' };
+  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', cy: 'Cyber Security', nw: 'Computer Networks', home: 'Front page' };
   const LS = window.localStorage;
   const set0 = Storage.prototype.setItem, rem0 = Storage.prototype.removeItem;
   const raw = (k, d) => { try { const v = LS.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -923,6 +936,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 
 <div data-w="quiz-l1"></div>
 <div data-w="solve-l1"></div>
+<div data-w="pastq-l1"></div>
 </section>
 
 <!-- ===================== LECTURE 3-4 ===================== -->
@@ -1000,6 +1014,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div data-w="closure-pics"></div>
 <div data-w="quiz-l3"></div>
 <div data-w="solve-l3"></div>
+<div data-w="pastq-l3"></div>
 </section>
 <!-- ===================== LECTURE 5 ===================== -->
 <section class="ch" id="l5" data-title="Regular expressions">
@@ -1131,6 +1146,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 </ul></div>
 <div data-w="quiz-l5"></div>
 <div data-w="solve-l5"></div>
+<div data-w="pastq-l5"></div>
 </section>
 
 <!-- ===================== LECTURE 6 ===================== -->
@@ -1223,15 +1239,11 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="step"><div class="wl"><div class="m">We already proved D is not regular. Contradiction! So B is not regular. ∎</div><div class="n">No pumping needed this time: we reused Example 1.</div></div></div>
 </div>
 
-<h2>7. Exam template — fill in the blanks</h2>
-<div class="box recipe"><div class="bt">The 6-line proof</div><ol>
-<li>Assume, for contradiction, that L is regular. Let p be its pumping length.</li>
-<li>Choose s = ______. Then s ∈ L because ______, and |s| = ______ ≥ p.</li>
-<li>By the pumping lemma, s = xyz with |xy| ≤ p and |y| ≥ 1.</li>
-<li>Since |xy| ≤ p and the first p symbols of s are all ___, y = ___<sup>k</sup> with 1 ≤ k ≤ p.</li>
-<li>Take i = ___. Then xy<sup>i</sup>z = ______, which is not in L because ______.</li>
-<li>This contradicts the pumping lemma, so L is not regular. ∎</li>
-</ol></div>
+<h2>7. Exam template: the model-answer wording</h2>
+<div class="box recipe"><div class="bt">Write it exactly like the official model answers</div>
+<p>Assume that L is a regular language and obtain a contradiction. Let p be the pumping length given by the pumping lemma. We use the string s = ______. This string is in L and its length is larger than p. Based on the pumping lemma, the string can be written as s = xyz, where</p>
+<ol><li>for each i ≥ 0, xy<sup>i</sup>z ∈ L,</li><li>|y| &gt; 0, and</li><li>|xy| ≤ p.</li></ol>
+<p>We assume that Conditions 2 and 3 are satisfied and show that Condition 1 couldn't be satisfied. Since |xy| ≤ p, both x, y contain only the '___' alphabet. In fact, a general expression for the string would be s = xyz = (a<sup>k</sup>)(a<sup>l</sup>)(______), |y| = l &gt; 0, |xy| = k + l ≤ p. Thus, if we pump up (or down), xy<sup>2</sup>z = ______. Clearly, this string doesn't have the structure of the strings in L, and thus s can't be a member of L. That violates Condition 1 of the lemma and is thus a contradiction. So, the assumption that L is regular must be false. Hence, we have proved that L is not regular.</p></div>
 <div class="box exam"><div class="bt">Which i?</div><ul>
 <li><b>i = 2</b> when adding letters breaks the rule (too many a's).</li>
 <li><b>i = 0</b> when removing letters breaks it. Example: n<sub>a</sub> &gt; n<sub>b</sub> with s = a<sup>p+1</sup>b<sup>p</sup>: adding a's keeps "more a's", but removing k ≥ 1 a's gives p+1−k ≤ p, not more than p.</li>
@@ -1285,6 +1297,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="box exam"><div class="bt">Assignment 3, your turn</div><p>Every language from Assignment 3 part 1 (except the factorial ones) is in the game above. Find an s that wins, then write the 6-line proof yourself using the template. If the game shows survivors, change s or i.</p></div>
 <div data-w="quiz-l6"></div>
 <div data-w="solve-l6"></div>
+<div data-w="pastq-l6"></div>
 </section>
 <!-- ===================== LECTURE 7 ===================== -->
 <section class="ch" id="l7" data-title="Context-free grammars">
@@ -1431,6 +1444,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <h2>Check-ins from the slides</h2>
 <div data-w="quiz-l7"></div>
 <div data-w="solve-l7"></div>
+<div data-w="pastq-l7"></div>
 </section>
 
 <!-- ===================== LECTURE 8 ===================== -->
@@ -1503,6 +1517,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <p><b>Midterm 2023 C.3: {##w##w<sup>R</sup>##}</b> — read the two #'s at the start without touching the stack, push w, switch on the middle ##, pop w<sup>R</sup>, read the final ## and pop $. <b>Midterm 2025 Q.9: {c<sup>m</sup>#w<sup>R</sup>w@ | m ≥ 1}</b> — read one or more c's (no stack needed), read #, then w<sup>R</sup>w is an even palindrome: push, guess the middle with ε, ε → ε, pop and compare, then read @ and pop $.</p>
 <div data-w="quiz-l8"></div>
 <div data-w="solve-l8"></div>
+<div data-w="pastq-l8"></div>
 </section>
 
 <!-- ===================== LECTURE 9 ===================== -->
@@ -1556,6 +1571,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="nest"><div>Context-free languages<div>Regular languages</div></div></div>
 <div data-w="quiz-l9"></div>
 <div data-w="solve-l9"></div>
+<div data-w="pastq-l9"></div>
 </section>
 
 <!-- ===================== LECTURE 10 ===================== -->
@@ -1626,16 +1642,15 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="wl"><div class="m">Pump (i = 0 or 2): those runs change, the far runs stay the same</div><div class="n">In ww<sup>R</sup>w the first run must be half of the third, and the fourth must be half of the second (a<sup>x</sup>b<sup>2y</sup>a<sup>2x</sup>b<sup>y</sup>). Changing one side of a pair and not the other breaks that.</div></div>
 <div class="wl"><div class="m">So the pumped string is not ww<sup>R</sup>w. Contradiction. ∎</div><div class="n">Pick ww<sup>R</sup>w in the game above to see every split fail.</div></div>
 </div>
-<div class="box recipe"><div class="bt">Template for "not context-free"</div><ol>
-<li>Assume L is a CFL; let p be the pumping length.</li>
-<li>Choose s (use blocks of length p).</li>
-<li>s = uvxyz with |vxy| ≤ p, |vy| ≥ 1.</li>
-<li>Because |vxy| ≤ p, the window can touch at most ___ (one block, or two neighbouring blocks).</li>
-<li>Case by case: pump with i = 2 (or 0); some counts change and others cannot.</li>
-<li>So uv<sup>i</sup>xy<sup>i</sup>z ∉ L. Contradiction, L is not context-free. ∎</li>
-</ol></div>
+<div class="box recipe"><div class="bt">Template for "not context-free" (model-answer wording)</div>
+<p>Assume that L is a CFL and obtain a contradiction. Let p be the pumping length given by the pumping lemma. We use the string s = ______. This string is in L and its length is larger than p. Based on the pumping lemma, the string can be written as s = uvxyz, where</p>
+<ol><li>for each i ≥ 0, uv<sup>i</sup>xy<sup>i</sup>z ∈ L,</li><li>|vy| &gt; 0, and</li><li>|vxy| ≤ p.</li></ol>
+<p>We consider all cases where Conditions 2 and 3 are satisfied and show that Condition 1 couldn't be satisfied for any of these cases.</p>
+<p><b>Case I:</b> When both v and y contain one type of alphabet symbols, … uv<sup>2</sup>xy<sup>2</sup>z ∉ L.<br><b>Case II:</b> When either v or y contains more than one type of alphabet symbols, uv<sup>2</sup>xy<sup>2</sup>z has the symbols out of order, so it ∉ L.</p>
+<p>One of these cases must occur. Because both cases result in a contradiction, a contradiction is unavoidable. So, the assumption that L is a CFL must be false. Thus, we have proved that L is not a CFL.</p></div>
 <div data-w="quiz-l10"></div>
 <div data-w="solve-l10"></div>
+<div data-w="pastq-l10"></div>
 </section>
 <!-- ===================== LECTURE 11 ===================== -->
 <section class="ch" id="l11" data-title="Turing machines I">
@@ -1715,6 +1730,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="nest"><div>T-recognizable<div>T-decidable<div>CFLs<div>regular</div></div></div></div></div>
 <div data-w="quiz-l11"></div>
 <div data-w="solve-l11"></div>
+<div data-w="pastq-l11"></div>
 </section>
 
 <!-- ===================== LECTURE 12 ===================== -->
@@ -1804,6 +1820,7 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="box"><div class="bt">Pumping (CFL)</div>s=uvxyz, |vxy|≤p, |vy|≥1, uv<sup>i</sup>xy<sup>i</sup>z∈A. Window anywhere ⟹ cases. 0<sup>p</sup>1<sup>p</sup>2<sup>p</sup>, 0<sup>p</sup>1<sup>p</sup>0<sup>p</sup>1<sup>p</sup>. p = b<sup>|V|</sup>+1. CFLs not closed under ∩.</div>
 <div class="box"><div class="bt">Turing machine</div>(Q, Σ, Γ, δ, q<sub>0</sub>, q<sub>acc</sub>, q<sub>rej</sub>), δ: Q×Γ→Q×Γ×{L,R}. ␣∉Σ, ␣∈Γ, Σ⊆Γ. Outcomes: accept, reject, loop. Configuration u q v. Decider = halts on all inputs. Regular ⊂ CFL ⊂ decidable ⊂ recognizable.</div>
 </div>
+<div data-w="pastq-l12"></div>
 </section>
 
 </main></div></div>
@@ -3543,12 +3560,28 @@ function boot() {
   const groups = { start: 'Begin', 's-t01': 'The lectures, slide by slide', l1: 'Step by step: regular languages', l7: 'Step by step: context-free', l11: 'Step by step: Turing machines', lab: 'Practice', exam: 'Exam room' };
   // two sections: the explanation (the slides) and the questions (everything else)
   const modeOf = sec => sec.id === 'start' ? 'both' : sec.dataset.slides ? 'learn' : 'practice';
-  const labelOf = sec => sec.dataset.slides ? ({ t01: 'L1–2', t03: 'L3–4' }[sec.dataset.slides] || 'L' + (+sec.dataset.slides.slice(1))) : ({ start: '—', l1: 'L1–2', l3: 'L3–4', l5: 'L5', l6: 'L6', l7: 'L7', l8: 'L8', l9: 'L9', l10: 'L10', l11: 'L11', l12: 'L12', exam: 'T/F', lab: 'Draw', drill: 'Drill', notebook: 'Redo', mt2022: '2022', mt2023: '2023', mt2024: '2024', mt2025: '2025', 'mock-a': 'Mock A', 'mock-b': 'Mock B', 'quiz-5-10': 'Quiz', 'quiz-machines': 'Quiz M' }[sec.id] || '');
+  const labelOf = sec => sec.dataset.slides ? ({ t01: 'L1–2', t03: 'L3–4' }[sec.dataset.slides] || 'L' + (+sec.dataset.slides.slice(1))) : ({ later: 'L12+', assign: 'A1–3', fe2022: '2022', fe2023: '2023', fe2024: '2024', fe2025: '2025', start: '—', l1: 'L1–2', l3: 'L3–4', l5: 'L5', l6: 'L6', l7: 'L7', l8: 'L8', l9: 'L9', l10: 'L10', l11: 'L11', l12: 'L12', exam: 'T/F', lab: 'Draw', drill: 'Drill', notebook: 'Redo', mt2022: '2022', mt2023: '2023', mt2024: '2024', mt2025: '2025', 'mock-a': 'Mock', 'mock-b': 'Mock', 'quiz-5-10': 'Quiz 2', 'quiz-machines': 'Quiz 1' }[sec.id] || '');
   const done = store.get('done', {});
-  chapters.forEach(sec => {
-    if (groups[sec.id]) nav.append(h('div', { class: 'grp', 'data-mode': modeOf(sec) }, groups[sec.id]));
-    nav.append(h('a', { href: '#' + sec.id, 'data-id': sec.id, 'data-mode': modeOf(sec) }, h('span', { class: 'ln' }, labelOf(sec)), h('span', {}, sec.dataset.title), h('span', { class: 'ck' }, done[sec.id] ? '✓' : '')));
+  const GROUPS = [
+    ['Begin', ['start']],
+    ['The lectures, slide by slide', chapters.filter(c => c.dataset.slides).map(c => c.id)],
+    ['Lectures', ['l1', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11', 'l12', 'later']],
+    ['Assignments', ['assign']],
+    ['Midterms', ['mt2022', 'mt2023', 'mt2024', 'mt2025', 'mock-a', 'mock-b']],
+    ['Finals', ['fe2022', 'fe2023', 'fe2024', 'fe2025']],
+    ['Quizzes', ['quiz-machines', 'quiz-5-10']],
+    ['More practice', ['lab', 'drill', 'exam', 'notebook']]
+  ];
+  const navGroups = [];
+  GROUPS.forEach(([t, ids]) => {
+    const secs = ids.map(i => chapters.find(c => c.id === i)).filter(Boolean); if (!secs.length) return;
+    const m = modeOf(secs[0]);
+    if (t === 'Begin' || secs.length === 1) { secs.forEach(sec => nav.append(h('a', { href: '#' + sec.id, 'data-id': sec.id, 'data-mode': m }, h('span', { class: 'ln' }, labelOf(sec)), h('span', {}, sec.dataset.title), h('span', { class: 'ck' }, '')))); return; }
+    const d = h('details', { class: 'navg', 'data-mode': m }); d.append(h('summary', { class: 'grp' }, t, h('span', { class: 'gn' }, String(secs.length))));
+    secs.forEach(sec => d.append(h('a', { href: '#' + sec.id, 'data-id': sec.id }, h('span', { class: 'ln' }, labelOf(sec)), h('span', {}, sec.dataset.title), h('span', { class: 'ck' }, done[sec.id] ? '✓' : ''))));
+    nav.append(d); navGroups.push(d);
   });
+  window.NAVOPEN = id => navGroups.forEach(d => { d.open = !!d.querySelector(`a[data-id="${id}"]`); });
   let mode = store.get('mode', 'learn');
   const fillSel = () => { sel.innerHTML = ''; chapters.filter(c => modeOf(c) === 'both' || modeOf(c) === mode).forEach(c => sel.append(h('option', { value: c.id }, `${labelOf(c)} · ${c.dataset.title}`))); };
   const swb = [];
@@ -3577,6 +3610,10 @@ function boot() {
   function mount(sec) {
     if (mounted.has(sec.id)) return; mounted.add(sec.id);
     if (sec.dataset.slides) { LectureText(sec, sec.dataset.slides); }
+    (() => { const ws = [['quiz-l', '✔ Quick check'], ['solve-', '✍ Solve it'], ['pastq-', '📄 Past exam questions']].map(([k, t]) => [$(`[data-w^="${k}"]`, sec), t]).filter(x => x[0]);
+      if (ws.length < 2) return; const bar = h('div', { class: 'qtabs', role: 'tablist' }), wrap = h('div', { class: 'qtabwrap' }); ws[0][0].before(wrap); wrap.append(bar);
+      const key = 'qtab-' + sec.id; const pick = i => { ws.forEach(([el], j) => el.hidden = j !== i); [...bar.children].forEach((b, j) => b.classList.toggle('on', j === i)); store.set(key, i); };
+      ws.forEach(([el, t], i) => { const b = h('button', { type: 'button', role: 'tab' }, t); b.onclick = () => pick(i); bar.append(b); wrap.append(el); }); pick(Math.min(store.get(key, 0), ws.length - 1)); })();
     if (sec.dataset.paper) { const body = h('div'); sec.prepend(body); Paper(body, PAPERS.find(p => p.id === sec.dataset.paper)); }
     $$('[data-w]', sec).forEach(el => {
       const k = el.dataset.w;
@@ -3593,7 +3630,7 @@ function boot() {
     chapters.forEach(c => c.hidden = c !== sec);
     if (modeOf(sec) !== 'both' && modeOf(sec) !== mode) setMode(modeOf(sec));
     mount(sec);
-    $$('#nav a').forEach(a => a.classList.toggle('cur', a.dataset.id === sec.id));
+    $$('#nav a').forEach(a => a.classList.toggle('cur', a.dataset.id === sec.id)); window.NAVOPEN(sec.id);
     sel.value = sec.id;
     store.set('last', sec.id);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -3980,6 +4017,142 @@ PAPERS.unshift({ id: 'quiz-machines', title: 'Machines Quiz · Lectures 5–10',
     sheet: lines([['q<sub>start</sub> —ε,ε→S$→ q<sub>loop</sub>', 'Push $ then S.'], ['Loops ε,S→aSb and ε,S→bb', 'One per rule.'], ['Loops a,a→ε and b,b→ε', 'One per terminal.'], ['q<sub>loop</sub> —ε,$→ε→ q<sub>accept</sub>', 'Language: aⁿbⁿ⁺².']]) },
   { n: 'Q.9', marks: 4, L: [9], title: 'Stack trace', q: 'For the same grammar S → aSb | bb, show the stack of the PDA at every step on input <b>aabbbb</b>.', type: 'trace', grammar: GQM, sentence: 'aabbbb' }
 ] });
+/* ================= FINAL EXAMS (official model answers) ================= */
+const OA = (k, i) => `oa-${k}-${String(i).padStart(2, '0')}.webp`, OQ = (k, i) => `oq-${k}-${String(i).padStart(2, '0')}.webp`;
+const tfFinal = (rows, marks) => ({ type: 'tf', marks, items: rows.map(([s, t]) => [s, t, 'Official answer: ' + (t ? 'True' : 'False') + '.']), L: [1, 3, 5, 6, 7, 11, 12, 0], noCorr: 1 });
+const FQ = (k, i, n, L, title, marks, extra = {}) => ({ n, L, marks, title, q: `<b>${title}</b>`, qimg: extra.noq ? null : OQ(k, i), oa: OA(k, i), type: 'write', fields: ['Your answer'], rows: 7, ...extra });
+const LATER = 0; // decidability & complexity: after Lecture 12
+const TFF22 = [['A finite automaton (FA) can have exactly one accept state.', 0], ['A deterministic FA can have exactly one transition exiting every state for each possible input symbol.', 1], ['The empty language contains the empty string.', 0], ['If the start state of a FA is an accept state, the empty string ε is not accepted.', 0], ['The intersection operation is a binary operation over regular languages.', 1], ['Every context-free language is regular.', 0], ['A string w is derived ambiguously in context-free grammar G if it has a unique rightmost derivation.', 0], ['The pumping lemmas for the regular and context-free languages are based on the pigeonhole principle.', 1], ['The language {0ⁱ1ʲ | 0 ≤ i ≤ j} is non-regular.', 1], ['The CFG variables are the symbols that appear on the left-hand side of the rules and the terminals are the remaining symbols.', 1], ['In a Turing machine, the tape alphabet contains the input alphabet.', 1], ['A non-deterministic single-tape Turing machine is more powerful than a deterministic one.', 0], ['Any Turing-recognizable language is decidable.', 0], ['The set of negative rational numbers is countable.', 1], ['There are more Turing machines than languages.', 0], ['The Church-Turing Thesis indicates that computability is dependent on the model of computation.', 0], ['NP is the set of languages where we can test membership quickly.', 0], ['The CLIQUE problem is NP-complete.', 1], ['A problem that is polynomial-time reducible to a problem in P is not in P.', 0], ['A problem with a polynomial-time algorithm has a polynomial-space algorithm.', 1]];
+const TFF23 = [['A finite automaton (FA) can have five accept states.', 1], ['A nondeterministic FA may have zero or more transitions exiting every state for each possible input symbol.', 1], ['The empty string is accepted by any FA.', 0], ['A multi-tape Turing machine is more computationally efficient than a single-tape Turing machine.', 1], ['Regular languages are closed under the concatenation of complemented languages.', 1], ['Every context-free language is Turing-recognizable.', 1], ['A string w is derived unambiguously in context-free grammar G if it has two distinct leftmost derivations.', 0], ['The pumping lemmas for the regular and context-free languages are based on the Church-Turing thesis.', 0], ['The language {0ⁱ1ʲ | 0 ≤ i ≤ 10, 0 ≤ j ≤ 5} is non-regular.', 0], ['The CFG variables are the symbols that appear on the right-hand side of the rules and the terminals are the remaining symbols.', 0], ['In a Turing machine, the input alphabet contains the tape alphabet.', 0], ['A non-deterministic single-tape Turing machine is as powerful as a deterministic one.', 1], ['Any Turing-recognizable language is co-Turing-recognizable.', 0], ['The set of non-negative rational numbers is countable.', 1], ['Some languages have no Turing machines.', 1], ['The Church-Turing Thesis indicates that computability is independent of the model of computation.', 1], ['NP is the set of languages where we can verify membership quickly.', 1], ['The Hamiltonian path problem is NP-complete.', 1], ['A problem that is polynomial-time reducible to a problem in P is in P.', 1], ['A problem with a polynomial-time algorithm has a polynomial-space algorithm of the same complexity level.', 0]];
+const TFF24 = [['A finite automaton (FA) must have at least one accept state.', 0], ['A deterministic FA may have zero or more transitions exiting every state for each possible input symbol.', 0], ['If a language L is accepted by a push-down automaton (PDA) in which no symbols are ever removed from the stack, then L is regular.', 1], ['Any problem decidable by a multi-tape Turing machine can be decided by a single-tape Turing machine.', 1], ['Regular languages are closed under the symmetric difference operation.', 1], ['Every Turing-recognizable language is context-free.', 0], ['A string w is derived unambiguously in a context-free grammar G if it has two distinct rightmost derivations.', 0], ['The pumping lemmas for regular and context-free languages are based on the pigeon-hole principle.', 1], ['The language {aⁱbʲcⁱ | i ≥ 0, 0 ≤ j ≤ 5} is regular.', 0], ['The CFG variables appear on both sides of the CFG rules while terminals appear on the right-hand side only.', 1], ['In a Turing machine, the set of input alphabet doesn\'t intersect with the set of tape alphabet.', 0], ['The Church-Turing thesis indicates model dependence in computability theory.', 0], ['Any Turing-decidable language is co-Turing-recognizable.', 1], ['The set of odd integer numbers is countable.', 1], ['Every language is decidable by some Turing machine.', 0], ['Computational complexity is independent of the model of computation.', 0], ['NP is the set of languages with short certificates of membership.', 1], ['The complement of the graph clique problem is in NP.', 0], ['All reasonable deterministic models are exponentially related.', 0], ['A problem with a polynomial-space algorithm has a polynomial-time algorithm of the same complexity level.', 0]];
+const TFF25 = [['A finite automaton (FA) must have at least two accept state.', 0], ['Any problem decidable by a multi-tape Turing machine can be decided by a Turing machine with a doubly infinite tape.', 1], ['A string w is derived unambiguously in a context-free grammar G if it has two distinct leftmost derivations.', 0], ['The pumping lemmas for regular and context-free languages are based on the pigeon-hole principle.', 1], ['The CFG terminals appear on both sides of the CFG rules while variables appear on the right-hand side only.', 0], ['In a Turing machine, the set of tape alphabet is a strict subset of the input alphabet.', 0], ['The Church-Turing thesis indicates model independence in computability theory.', 1], ['Any Turing-undecidable language is not Turing-recognizable.', 0], ['The set of even integer numbers is countable.', 1], ['Every language is recognizable by some Turing machine.', 0], ['Computational complexity is independent of the model of computation.', 0], ['NP is the set of languages with short certificates of membership.', 1], ['The complement of the graph clique problem is in NP.', 0], ['All reasonable deterministic models are factorially related.', 0], ['A problem with a polynomial-time algorithm has a polynomial-space algorithm of the same complexity level.', 0]];
+const FINALS = [
+  { id: 'fe2022', title: 'Final 2022', sub: 'CSAI 335 · Fall 2022 · Final exam · official model answers', note: 'Each question shows the paper exactly as printed. Write your answer, then open the official model answer. Questions in parts E and F (decidability, complexity) come after Lecture 12.', minutes: 180, qs: [
+    { n: 'Question A', title: 'True/False statements (don\'t correct the false ones)', ...tfFinal(TFF22, 10), q: 'State whether the following statements are True or False (don\'t correct the false ones).', oa: OA('fe2022', 0) },
+    FQ('fe2022', 1, 'B.1', [1], 'DFA: password module that REJECTS aaba', 5, { type: 'draw', task: { kind: 'dfa', alpha: ['a', 'b'], test: w => w !== 'aaba' } }),
+    FQ('fe2022', 2, 'B.2', [3], 'NFA for the concatenation of two languages', 5),
+    FQ('fe2022', 3, 'B.3', [3], 'NFA → DFA (subset construction)', 5),
+    FQ('fe2022', 4, 'B.4', [5], 'Regular expression → NFA: (((00)*(11)) ∪ 01)*', 5, { type: 'draw', task: { kind: 'nfa', alpha: ['0', '1'], test: w => /^(?:(?:00)*11|01)*$/.test(w) } }),
+    FQ('fe2022', 5, 'B.5', [5], 'Regular expression: ends with b and every a is followed by bb', 5, { type: 'regex', task: { alpha: ['a', 'b'], test: w => w.endsWith('b') && !/a(?!bb)/.test(w) } }),
+    FQ('fe2022', 6, 'B.6', [5], 'Finite automaton → regular expression', 5),
+    FQ('fe2022', 7, 'B.7', [6], 'Pumping lemma: {w | nₐ(w) = n_b(w)} is not regular', 5),
+    FQ('fe2022', 8, 'C.1', [7], 'Formal description of a CFG (if-else grammar)', 5, { noq: 1, q: '<b>For this set of CFG rules, specify: the variables, the start variable, the terminals, one nonacceptable string, and one acceptable string (with the parse tree).</b><div class="rules mono">S → S1 | S2<br>S1 → if ( E ) S1 else S1 | OS<br>S2 → if ( E ) S | if ( E ) S1 else S2</div><span class="small muted">E is short for &lt;expression&gt;, S for &lt;statement&gt;, OS for &lt;otherstatement&gt;.</span>' }),
+    FQ('fe2022', 9, 'C.2', [7], 'CFG: even-length strings whose first and last symbols are the same', 5, { type: 'cfg', task: { alpha: ['a', 'b'], len: 8, test: w => w.length % 2 === 0 && w.length > 0 && w[0] === w[w.length - 1] } }),
+    FQ('fe2022', 10, 'C.3', [9], 'CFG → PDA', 5, { noq: 1, q: '<b>For the following set of CFG rules, construct an equivalent push-down automaton (PDA).</b><div class="rules mono">S → ε | aB | bA<br>A → aS | bAA<br>B → bS | aBB</div>' }),
+    FQ('fe2022', 11, 'C.4', [8], 'PDA for {w#s#wᴿ}', 5),
+    FQ('fe2022', 12, 'D.1', [11], 'Turing machine: sequence of configurations', 5),
+    FQ('fe2022', 13, 'D.2', [12], 'TM variants: 3-tape ≡ 2-tape', 5, { noq: 1, q: '<b>Show that a 3-tape deterministic Turing machine is equivalent to a 2-tape deterministic Turing machine.</b>' }),
+    FQ('fe2022', 14, 'E.1', [LATER], 'Decidability: EQ3DFA is decidable', 5),
+    FQ('fe2022', 15, 'E.2', [LATER], 'Undecidability: E_TM', 5),
+    FQ('fe2022', 16, 'F.1', [LATER], 'Complexity: SPATH ∈ P', 5),
+    FQ('fe2022', 17, 'F.2', [LATER], 'Complexity: TRIANGLE ∈ PSPACE', 5)] },
+  { id: 'fe2023', title: 'Final 2023', sub: 'CSAI 335 · Fall 2023 · Final exam · official model answers', note: 'Questions in parts E and F come after Lecture 12.', minutes: 180, qs: [
+    { n: 'Question A', title: 'True/False statements (don\'t correct the false ones)', ...tfFinal(TFF23, 10), q: 'State whether the following statements are True or False (don\'t correct the false ones).', oa: OA('fe2023', 0) },
+    FQ('fe2023', 1, 'B.1', [1, 3], 'NFA model: the erratic vacuum cleaner', 6),
+    FQ('fe2023', 2, 'B.2', [3], 'NFA → DFA (subset construction)', 6),
+    FQ('fe2023', 3, 'B.3', [3, 5], 'NFA for the complement of ab*aa + bba*ab', 5),
+    FQ('fe2023', 4, 'B.4', [5], 'Regular expression: ends with b and odd length, or starts with a and even length', 6, { type: 'regex', task: { alpha: ['a', 'b'], test: w => (w.endsWith('b') && w.length % 2 === 1) || (w.startsWith('a') && w.length % 2 === 0) } }),
+    FQ('fe2023', 5, 'B.5', [5], 'Finite automaton → regular expression', 6),
+    FQ('fe2023', 6, 'B.6', [6], 'Pumping lemma: {aⁿbˡaᵏ | k ≤ n + l} is not regular', 6),
+    FQ('fe2023', 7, 'C.1', [7], 'Formal description of the arithmetic CFG', 5),
+    FQ('fe2023', 8, 'C.2', [7], 'CFG: first two different, last two different, middle three the same', 5),
+    FQ('fe2023', 9, 'C.3', [9], 'CFG → PDA, then simulate on 1+~2*3', 5),
+    FQ('fe2023', 10, 'C.4', [8], 'PDA for {wᴿ#s@w}', 5),
+    FQ('fe2023', 11, 'D.1', [11], 'Turing machine: configurations on aaabaa', 5),
+    FQ('fe2023', 12, 'D.2', [12], 'TM variants: doubly infinite tape', 5),
+    FQ('fe2023', 13, 'E.1', [LATER], 'Decidability: NEQ3DFA', 5),
+    FQ('fe2023', 14, 'E.2', [LATER], 'Undecidability: EQ_TM', 5),
+    FQ('fe2023', 15, 'F.1', [LATER], 'Complexity: 3-SUM ∈ P', 5),
+    FQ('fe2023', 16, 'F.2', [LATER], 'Complexity: minimum spanning tree ∈ PSPACE', 5)] },
+  { id: 'fe2024', title: 'Final 2024', sub: 'CSAI 335 · Fall 2024 · Final exam · official model answers', note: 'Questions in parts E and F come after Lecture 12.', minutes: 180, qs: [
+    { n: 'Question A', title: 'True/False statements (don\'t correct the false ones)', ...tfFinal(TFF24, 10), q: 'State whether the following statements are True or False (don\'t correct the false ones).', oa: OA('fe2024', 0) },
+    FQ('fe2024', 1, 'B.1', [1, 3], 'NFA model: erratic and slippery vacuum cleaner', 6),
+    FQ('fe2024', 2, 'B.2', [3], 'NFA (with Λ) → DFA', 6),
+    FQ('fe2024', 3, 'B.3', [5], 'Regular expression → NFA: (aa + aab)*b', 6, { type: 'draw', task: { kind: 'nfa', alpha: ['a', 'b'], test: w => /^(?:aa|aab)*b$/.test(w) } }),
+    FQ('fe2024', 4, 'B.4', [5], 'Regular expression: ends with b and length multiple of 3, or starts with a and length multiple of 4', 6, { type: 'regex', task: { alpha: ['a', 'b'], len: 9, test: w => (w.endsWith('b') && w.length % 3 === 0) || (w.startsWith('a') && w.length % 4 === 0) } }),
+    FQ('fe2024', 5, 'B.5', [5], 'Finite automaton → regular expression', 6),
+    FQ('fe2024', 6, 'C.1', [7], 'Formal description of S → [S] | SS | ε', 5),
+    FQ('fe2024', 7, 'C.2', [7], 'CFG for {aⁿbᵐcᵏ | n = m or m ≤ k}', 5, { type: 'cfg', task: { alpha: ['a', 'b', 'c'], len: 7, test: w => { const m = w.match(/^(a*)(b*)(c*)$/); return !!m && (m[1].length === m[2].length || m[2].length <= m[3].length); } } }),
+    FQ('fe2024', 8, 'C.3', [9], 'CFG → PDA, then simulate on [[][]]', 5),
+    FQ('fe2024', 9, 'C.4', [8], 'PDA for {#aⁿbⁿ⁺ᵐcᵐ# | n ≥ 0, m ≥ 1}', 5),
+    FQ('fe2024', 10, 'C.5', [10], 'CFL pumping: nₐ(x) = max{n_b(x), n_c(x)} is not context-free', 5),
+    FQ('fe2024', 11, 'D.1', [12], 'TM for 0^(2ⁿ): configurations', 5),
+    FQ('fe2024', 12, 'D.2', [12], 'TM variants: change symbol OR move, not both', 5),
+    FQ('fe2024', 13, 'E.1', [LATER], 'Assign each language to the smallest class', 5),
+    FQ('fe2024', 14, 'E.2', [LATER], 'Undecidability: HALT_TM', 5),
+    FQ('fe2024', 15, 'F.1', [LATER], 'Complexity: 2-colorability ∈ P', 5),
+    FQ('fe2024', 16, 'F.2', [LATER], 'Complexity: TSP ∈ PSPACE', 5)] },
+  { id: 'fe2025', title: 'Final 2025', sub: 'CSAI 335 · Fall 2025 · Final exam · official model answers', note: 'Questions in parts E and F come after Lecture 12.', minutes: 180, qs: [
+    { n: 'Question A1', title: 'True/False statements (don\'t correct the false ones)', ...tfFinal(TFF25, 15), q: 'State whether the following statements are True or False (don\'t correct the false ones).', oa: OA('fe2025', 0) },
+    FQ('fe2025', 1, 'Question B1', [1, 3], 'Modelling with finite automata: the marble game without lubrication', 10),
+    FQ('fe2025', 2, 'Question B2', [5], 'Regular expression → NFA: b(aba + aa*b)*', 5, { type: 'draw', task: { kind: 'nfa', alpha: ['a', 'b'], test: w => /^b(?:aba|aa*b)*$/.test(w) } }),
+    FQ('fe2025', 3, 'Question B3', [5], 'Regular expression: ends with a and even length, or starts with b and length multiple of 3', 5, { type: 'regex', task: { alpha: ['a', 'b'], len: 9, test: w => (w.endsWith('a') && w.length % 2 === 0) || (w.startsWith('b') && w.length % 3 === 0) } }),
+    FQ('fe2025', 4, 'Question B4', [5], 'Finite automaton → regular expression', 5),
+    FQ('fe2025', 5, 'Question C1', [7], 'Formal description of a CFG', 6),
+    FQ('fe2025', 6, 'Question C2', [9], 'CFG → PDA, then simulate on "if condition then a:=1"', 7),
+    FQ('fe2025', 7, 'Question C3', [8], 'PDA for {bⁿ#wᴿw@cᵐaᵐ}', 6),
+    FQ('fe2025', 8, 'Question C4', [10], 'CFL pumping: {aⁿbʲcᵏ | k = j × n} is not context-free', 6),
+    FQ('fe2025', 9, 'Question D1', [11], 'Turing machine: configurations on 0011', 8),
+    FQ('fe2025', 10, 'Question D2', [12], 'TM variants: 2D Turing machine', 7),
+    FQ('fe2025', 11, 'Question E1', [LATER], 'Assign each language to the smallest class', 6, { noq: 1, q: '<b>Assign each of the following languages to the smallest possible language class (regular, context-free, Turing-decidable, Turing-recognizable, or Turing-unrecognizable). Briefly justify your answers.</b> <span class="small muted">The list of languages is in the official answer below.</span>' }),
+    FQ('fe2025', 12, 'Question E2', [LATER], 'Undecidability: A_TM', 4),
+    FQ('fe2025', 13, 'Question F1', [LATER], 'Time complexity: connected components ∈ P', 5),
+    FQ('fe2025', 14, 'Question F2', [LATER], 'Space complexity: longest path ∈ PSPACE', 5)] }
+];
+PAPERS.push(...FINALS);
+(() => { const st = document.createElement('style'); st.textContent = '.oaimg,.oqimg img{display:block;width:100%;max-width:820px;height:auto;border:1px solid var(--line,#ddd);border-radius:8px;background:#fff;margin:8px 0}.oabox{margin:10px 0 16px}.oqimg{margin:10px 0}'; document.head.append(st); })();
+/* ================= MIDTERMS: answers aligned with the official model answers ================= */
+const OFF = (rows) => lines(rows);
+const setTF = (arr, fix) => fix.forEach(([i, t, why], k) => { arr[i][1] = t; arr[i][2] = why; });
+setTF(TF22, [[0, 1, 'Official answer: T.'], [1, 0, 'Official correction: deterministic.'], [2, 0, 'Official correction: it recognizes the empty language Φ.'], [3, 1, 'Official answer: T.'], [4, 0, 'Official correction: unary.'], [5, 1, 'Official answer: T.'], [6, 1, 'Official answer: T.'], [7, 1, 'Official answer: T.'], [8, 0, 'Official correction: regular.'], [9, 0, 'Official correction: left-hand.']]);
+setTF(TF23, [[0, 0, 'Official correction: Zero or more.'], [1, 1, 'Official answer: T. <span class="muted small">(This is what the 2023 key says. Note: "exactly one transition for each symbol" is really the DFA rule; the 2022 key marked the same sentence F with the correction "deterministic".)</span>'], [2, 0, 'Official correction: can.'], [3, 0, 'Official correction: With an ε transition from the start state to some accept state, the empty string ε can be accepted.'], [4, 0, 'Official correction: unary.'], [5, 1, 'Official answer: T.'], [6, 0, 'Official correction: At least two.'], [7, 0, 'Official correction: All such strings must satisfy the pumping lemma.'], [8, 1, 'Official answer: T.'], [9, 1, 'Official answer: T.']]);
+setTF(TF24, [[0, 0, 'Official correction: Multiple or no accept states.'], [1, 1, 'Official answer: T.'], [2, 0, 'Official correction: can.'], [3, 1, 'Official answer: T.'], [4, 0, 'Official correction: binary.'], [5, 1, 'Official answer: T.'], [6, 1, 'Official answer: T.'], [7, 0, 'Official correction: exceeding the number of states.'], [8, 0, 'Official correction: regular.'], [9, 0, 'Official correction: terminals can\'t appear (or variables can appear).']]);
+(() => {
+  const P_ = id => PAPERS.find(p => p.id === id);
+  const Q_ = (id, n) => P_(id).qs.find(q => q.n === n);
+  ['mt2022', 'mt2023', 'mt2024', 'mt2025'].forEach(id => P_(id).qs.forEach((q, i) => { q.oa = `oa-${id}-${String(i).padStart(2, '0')}.webp`; q.sheet = ''; }));
+  const set = (id, n, o) => Object.assign(Q_(id, n), o);
+  // ---- 2022 ----
+  set('mt2022', 'B.1', { sheet: OFF([['Answer: The sought DFA should accept the specified string and reach an error state for any other input.', '']]) });
+  set('mt2022', 'B.2', { sheet: OFF([['the states, {$0.00, $0.25, $0.50, $0.75, $1.00, $1.25, $1.50, $1.75, $2.00}', ''], ['the start state, $0.00', ''], ['the accept states, None', ''], ['the alphabet, {select, $0.25, $1.00}', ''], ['one nonacceptable string, Any string, e.g., \'$1.00\' \'select\' \'$0.25\'', ''], ['one acceptable string. None', '']]),
+    rubric: [['States', 1], ['Start state', 1], ['Accept states: None', 1], ['Alphabet', 1], ['A nonacceptable string', 1], ['Acceptable string: None', 1]] });
+  set('mt2022', 'B.3', { sheet: OFF([['Answer: Construct an NFA for each of L1 and L2 and then combine them into a union language using parallel ε (or λ) branches.', '']]) });
+  set('mt2022', 'B.6', { modelText: '(b ∪ ab)*(b ∪ ab)', sheet: OFF([['Answer: If a string does not contain the substring aa, then every a in the string either is followed immediately by b or is the last symbol in the string. If the string ends with b, then every a is followed immediately by b. Therefore, every string in L matches (b ∪ ab)*. This regular expression does not describe L, however, because it allows the null string ε, which does not end with b. At least one of the two strings b and ab must occur, and so a regular expression for L is', ''], ['(b ∪ ab)*(b ∪ ab) = (b ∪ ab)⁺', '']]) });
+  set('mt2022', 'B.7', { modelText: '(aa ∪ aab)*b', sheet: OFF([['The conversion result: (aa ∪ aab)*b', 'JFLAP: (aa+aab)*b']]) });
+  set('mt2022', 'C.1', { tree: ['⟨STMT⟩', ['⟨ASSIGN⟩', 'a:=1']], sheet: OFF([['the variables, V = {&lt;STMT&gt;, &lt;IF-THEN&gt;, &lt;IF-THEN-ELSE&gt;, &lt;ASSIGN&gt;}', ''], ['the start variable, S = &lt;STMT&gt;', ''], ['the terminals, Σ = {if condition then, else, a:=1}', ''], ['one nonacceptable string: Examples: else, if condition then', ''], ['one acceptable string: a:=1 · Parse tree: &lt;STMT&gt; → &lt;ASSIGN&gt; → a:=1', '']]) });
+  set('mt2022', 'C.2', { modelText: 'S → A | B | ε\nA → aTa\nB → bRb\nT → aTa | aTb | bTa | bTb | a\nR → aRa | aRb | bRa | bRb | b', sheet: `<div class="tblwrap"><table class="tbl"><tr><th>Rule</th><th>Explanation</th></tr><tr><td class="mono">S → A | B | ε</td><td>Create two types of 'a'-bounded or 'b'-bounded strings or none at all</td></tr><tr><td class="mono">A → aTa</td><td>Strings with 'a' at the first and last positions</td></tr><tr><td class="mono">B → bRb</td><td>Strings with 'b' at the first and last positions</td></tr><tr><td class="mono">T → aTa | aTb | bTa | bTb | a</td><td>For strings with 'a' at the first and last positions, add any arrangement of 'a' and 'b' in pairs. The last inserted symbol should be 'a' to ensure the string is odd and the middle symbol is 'a'.</td></tr><tr><td class="mono">R → aRa | aRb | bRa | bRb | b</td><td>For strings with 'b' at the first and last positions, add any arrangement of 'a' and 'b' in pairs. The last inserted symbol should be 'b' to ensure the string is odd and the middle symbol is 'b'.</td></tr></table></div>` });
+  // ---- 2023 ----
+  set('mt2023', 'B.1', { sheet: OFF([['Answer: Define four states for four cases: q0 (even a and even b), q1 (odd a and even b), q2 (even a and odd b), and q3 (odd a and odd b). The sought DFA should accept the specified string if it ends in q0 or q3.', '']]) });
+  set('mt2023', 'B.2', { sheet: OFF([['the states, {(A,(C,C)), (A,(C,D)), (A,(D,C)), (A,(D,D)), (B,(C,C)), (B,(C,D)), (B,(D,C)), (B,(D,D))}', ''], ['the start state, {(A,(D,D))}', ''], ['the accept states, {(A,(C,C)), (B,(C,C))}', ''], ['the alphabet, {move left (L), move right (R), suck (S)}', ''], ['the transition function: see the diagram', '']]) });
+  set('mt2023', 'B.3', { sheet: OFF([['Answer: Construct an NFA for each of L1 and L2 and then combine them into a union language using parallel ε (or λ) branches.', '']]) });
+  set('mt2023', 'B.6', { modelText: '(b ∪ ab ∪ aab)*(a ∪ aa ∪ ε)', sheet: OFF([['Answer: If a string does not contain the substring aaa, then every a (or aa) in the string either is followed immediately by b or is the last symbol in the string. Therefore, every string in L can be any combination of b, ab, aab, i.e., R1 = (b ∪ ab ∪ aab)*. However, R1 does not describe L because it doesn\'t allow the string to end with an a. In fact, the string can end with b, a, aa, but not aaa. As all strings in R1 end with b, we need just to consider appending a, aa (or the null string ε). So, a regular expression for L is', ''], ['(b ∪ ab ∪ aab)*(a ∪ aa ∪ ε)', '']]) });
+  set('mt2023', 'B.7', { modelText: '(aba ∪ abaa ∪ abaaa)*', sheet: OFF([['R = ε(aba ∪ abaa ∪ abaaa)*ε = (aba ∪ abaa ∪ abaaa)* = (aba(ε ∪ a ∪ aa))*', 'First add a new initial and a new final state, then delete q2, q3, q4, q5.']]) });
+  set('mt2023', 'C.1', { tree: ['⟨STMT⟩', ['⟨ASSIGN⟩', 'a:=1']], sheet: Q_('mt2022', 'C.1').sheet });
+  set('mt2023', 'C.2', { modelText: 'S → A | B | ε\nA → aaTaa\nB → bbRbb\nT → aTa | aTb | bTa | bTb | aa\nR → aRa | aRb | bRa | bRb | bb', sheet: `<div class="tblwrap"><table class="tbl"><tr><th>Rule</th><th>Explanation</th></tr><tr><td class="mono">S → A | B | ε</td><td>Create two types of 'a'-bounded or 'b'-bounded strings or none at all</td></tr><tr><td class="mono">A → aaTaa</td><td>Strings with 'a' at the first two and last two positions</td></tr><tr><td class="mono">B → bbRbb</td><td>Strings with 'b' at the first two and last two positions</td></tr><tr><td class="mono">T → aTa | aTb | bTa | bTb | aa</td><td>Add any arrangement of 'a' and 'b' in pairs. The last inserted symbols should be 'aa' to ensure the string is even and the middle substring is 'aa'.</td></tr><tr><td class="mono">R → aRa | aRb | bRa | bRb | bb</td><td>Same for 'b': the last inserted symbols should be 'bb'.</td></tr></table></div>` });
+  // ---- 2024 ----
+  set('mt2024', 'B.8', { modelText: '(a∪b)*bab(a∪b)*aba(a∪b)* ∪ (a∪b)*aba(a∪b)*bab(a∪b)* ∪ (a∪b)*baba(a∪b)* ∪ (a∪b)*abab(a∪b)*', sheet: OFF([['(a∪b)*bab(a∪b)*aba(a∪b)* ∪ (a∪b)*aba(a∪b)*bab(a∪b)* ∪ (a∪b)*baba(a∪b)* ∪ (a∪b)*abab(a∪b)*', 'Using Σ* = (a∪b)*: Σ*babΣ*abaΣ* ∪ Σ*abaΣ*babΣ* ∪ Σ*babaΣ* ∪ Σ*ababΣ*']]) });
+  set('mt2024', 'B.9', { modelText: 'aab* ∪ aaa*b(baa*b)*(ε ∪ bab*)', sheet: OFF([['aab* ∪ aaa*b(baa*b)*(ε ∪ bab*)', 'Add q0 and q6, then eliminate q1, q3, q4, q5, q2 (JFLAP: aab*+aaa*b(baa*b)*(λ+bab*)).']]) });
+  set('mt2024', 'C.2', { modelText: 'S → S1 | S2\nS1 → S1 S1 | aS1b | bS1a | A\nA → aA | a\nS2 → S2 S2 | aS2b | bS2a | B\nB → bB | b', sheet: `<div class="tblwrap"><table class="tbl"><tr><th>Rule</th><th>Explanation</th></tr><tr><td class="mono">S → S1 | S2</td><td>Split into two parts: S1 for nₐ(w) &gt; n_b(w) and S2 for nₐ(w) &lt; n_b(w).</td></tr><tr><td class="mono">S1 → S1S1 | aS1b | bS1a | A<br>A → aA | a</td><td>For nₐ(w) &gt; n_b(w), generate an equal number of a's and b's, and then add more a's.</td></tr><tr><td class="mono">S2 → S2S2 | aS2b | bS2a | B<br>B → bB | b</td><td>For nₐ(w) &lt; n_b(w), generate an equal number of a's and b's, and then add more b's.</td></tr></table></div>` });
+  // ---- 2025 ----
+  set('mt2025', 'Q.8', { modelText: 'S → aTb\nT → aTb | P\nP → aPa | bPb | ε', sheet: OFF([['Variables: {S, T, S1} · Start variable: S · Terminals: {a, b}', '(S1 is written P in the box above.)']]) + `<div class="tblwrap"><table class="tbl"><tr><th>Rule</th><th>Explanation</th></tr><tr><td class="mono">S → aTb</td><td>Add at least one a as a prefix and one b as a suffix (n ≥ 1).</td></tr><tr><td class="mono">T → aTb | S1</td><td>Repeatedly add a as a prefix and b as a suffix. Then, switch to another variable S1 to add wwᴿ.</td></tr><tr><td class="mono">S1 → aS1a | bS1b | ε</td><td>Repeatedly add a (or b) as a prefix and a suffix. Note that the length of wwᴿ is even.</td></tr></table></div>` });
+})();
+/* ================= the midterm covers Lectures 1–10 only: practice midterms without Turing machines ================= */
+(() => {
+  TFA[4] = ['The language {aⁿbⁿ | n ≥ 0} is context-free.', 1, 'S → aSb | ε.'];
+  TFA[5] = ['Every CFG can be converted to an equivalent PDA.', 1, 'Lecture 9: the CFG → PDA construction.'];
+  TFA[6] = ['The pumping lemma for CFLs divides s into five parts uvxyz.', 1, 's = uvxyz with |vy| > 0 and |vxy| ≤ p.'];
+  TFA[7] = ['Context-free languages are closed under intersection.', 0, 'Correction: not closed under intersection ({aⁿbⁿcᵐ} ∩ {aᵐbⁿcⁿ} = {aⁿbⁿcⁿ}).'];
+  TFB[7] = ['A CFG rule may have two variables on its left-hand side.', 0, 'Correction: exactly one variable on the left-hand side.'];
+  TFB[8] = ['The language {aⁿbⁿcⁿ | n ≥ 0} is context-free.', 0, 'Correction: not context-free (pumping lemma for CFLs).'];
+  TFB[9] = ['Every regular language is context-free.', 1, 'Regular ⊂ context-free.'];
+  const cflProof = `<p>Assume that L is a CFL and obtain a contradiction. Let p be the pumping length given by the pumping lemma. We use the string <b>s = a<sup>p</sup>b<sup>p</sup>c<sup>p</sup></b>. This string is in L and its length (3p) is larger than p. Based on the pumping lemma, the string can be written as s = uvxyz, where</p><ol><li>for each i ≥ 0, uv<sup>i</sup>xy<sup>i</sup>z ∈ L,</li><li>|vy| &gt; 0, and</li><li>|vxy| ≤ p.</li></ol><p>We consider all cases where Conditions 2 and 3 are satisfied and show that Condition 1 couldn't be satisfied for any of these cases.</p><p><b>Case I:</b> When both v and y contain one type of alphabet symbols, vxy is a substring of a<sup>p</sup>b<sup>p</sup> or of b<sup>p</sup>c<sup>p</sup> (it cannot touch all three blocks because |vxy| ≤ p). Then uv<sup>2</sup>xy<sup>2</sup>z increases at most two of the three counts, so the numbers of a's, b's and c's are no longer equal, and uv<sup>2</sup>xy<sup>2</sup>z ∉ L.</p><p><b>Case II:</b> When either v or y contains two types of alphabet symbols, uv<sup>2</sup>xy<sup>2</sup>z contains the symbols out of order (e.g. a b a b), so it doesn't have the structure a*b*c* of the strings in L.</p><p>One of these cases must occur. Because both cases result in a contradiction, a contradiction is unavoidable. So, the assumption that L is a CFL must be false. Thus, we have proved that L is not a CFL.</p>`;
+  const pa = PAPERS.find(p => p.id === 'mock-a'), pb = PAPERS.find(p => p.id === 'mock-b');
+  [pa, pb].forEach(p => { p.sub = p.sub.replace('Lectures 1–12', 'Lectures 1–10'); p.note = (p.note || '') + ' Like the real midterm, it covers Lectures 1–10 only (no Turing machines).'; p.qs.forEach(q => { if (q.L) q.L = q.L.filter(l => l <= 10); }); });
+  const ia = pa.qs.findIndex(q => q.n === 'Q.10'), ib = pb.qs.findIndex(q => q.n === 'Q.10');
+  pa.qs[ia] = { n: 'Q.10', marks: 10, L: [10], title: 'Non-context-free languages', q: 'Show that L = {aⁿbⁿcⁿ | n ≥ 0} is not a context-free language. (Hint: provide a proof by contradiction based on the string s = a<sup>p</sup>b<sup>p</sup>c<sup>p</sup>, where p denotes the pumping length.)', type: 'write', fields: ['Your proof'], rows: 10, rubric: proofRubricCFL, sheet: cflProof };
+  pb.qs[ib] = { n: 'Q.10', marks: 10, L: [9], title: 'PDA from CFG', q: 'For the CFG rules S → aSa | bSb | c, construct an equivalent push-down automaton (PDA).', type: 'draw', task: { kind: 'pda', alpha: ['a', 'b', 'c'], len: 7, test: w => { const t = w.split('c'); return t.length === 2 && t[1] === [...t[0]].reverse().join(''); } },
+    sheet: lines([['Answer: q<sub>start</sub> —ε, ε → S$→ q<sub>loop</sub>', 'Push the end marker $ and the start variable S.'], ['q<sub>loop</sub> loops: ε, S → aSa · ε, S → bSb · ε, S → c', 'One loop for each rule: replace the variable on top of the stack by the right-hand side.'], ['q<sub>loop</sub> loops: a, a → ε · b, b → ε · c, c → ε', 'One loop for each terminal: match the input with the top of the stack.'], ['q<sub>loop</sub> —ε, $ → ε→ q<sub>accept</sub>', 'Accept when the stack is empty.']]) };
+})();
 /* ===== theory slides as pictures ===== */
 const SLIDES = {"t01": [["t01", 38, "Lectures 1–2 · Introduction & Finite Automata"]], "t03": [["t03", 40, "Lectures 3–4 · Nondeterminism (NFA)"]], "t05": [["t05", 21, "Lecture 5 · Regular Expressions"]], "t06": [["t06", 14, "Lecture 6 · Non-regular languages"]], "t07": [["t07", 29, "Lecture 7 · Context-Free Grammars"]], "t08": [["t08", 16, "Lecture 8 · Pushdown Automata"]], "t09": [["t09", 16, "Lecture 9 · CFG ⇄ PDA"]], "t10": [["t10", 18, "Lecture 10 · Non-context-free languages"]], "t11": [["t11", 22, "Lecture 11 · Turing Machines"]], "t12": [["t12", 17, "Lecture 12 · Turing Machines II"]]};
 const SHEET = 8;
@@ -4218,8 +4391,20 @@ function addWhyIn(root) { root.querySelectorAll('.wl').forEach(w => { const m = 
 (function () {
   Object.keys(SLIDES).forEach(k => { const s = addSection('s-' + k, LTITLES[k].replace(/^Lectures? [0-9–]+ · /, ''), ''); s.dataset.slides = k; const ref = $('#l1'); if (ref) ref.before(s); });
 })();
+/* exam-paper images are packed into one file per paper (oimg-<paper>.js) and loaded on demand */
+const OIMG_DATA = {}, OIMG_WAIT = {};
+window.OIMG_ADD = (k, m) => { Object.assign(OIMG_DATA, m); (OIMG_WAIT[k] || []).forEach(f => f()); OIMG_WAIT[k] = null; };
+function OIMG(name, alt, cls) {
+  const img = h('img', { alt, class: cls || '' }); const k = (name.match(/^o[aq]-(.+)-\d+\.webp$/) || [])[1];
+  const put = () => { img.src = 'data:image/webp;base64,' + (OIMG_DATA[name] || ''); };
+  if (OIMG_DATA[name] || !k) { if (OIMG_DATA[name]) put(); else img.src = name; return img; }
+  if (OIMG_WAIT[k] === null) { put(); return img; }
+  if (!OIMG_WAIT[k]) { OIMG_WAIT[k] = []; const sc = document.createElement('script'); sc.src = 'oimg-' + k + '.js?v=20'; document.head.append(sc); }
+  OIMG_WAIT[k].push(put); return img;
+}
 /* ================= EXAM ROOM RENDERER ================= */
 function figEl(q) {
+  if (q.qimg) return h('div', { class: 'figimg oqimg' }, OIMG(q.qimg, 'the question as printed in the exam paper'));
   if (q.fig && FIG[q.fig]) return h('div', { class: 'figimg' }, h('img', { src: FIG[q.fig], alt: 'figure from the exam paper' }));
   if (q.figSpec) { const d = h('div'); Diagram(d, q.figSpec); return d; }
   return null;
@@ -4232,6 +4417,7 @@ function totalText(pid) {
   return `Marked so far: ${got} / ${max}`;
 }
 
+function oaEl(q) { return q.oa ? h('div', { class: 'oabox' }, h('div', { class: 'sheet-h' }, '📄 Official model answer (from the course answer key)'), OIMG(q.oa, 'official model answer', 'oaimg')) : null; }
 function renderPart(host, q, part, pid, key) {
   const box = h('div', { class: 'answer' }); host.append(box);
   const marks = part.marks;
@@ -4242,7 +4428,7 @@ function renderPart(host, q, part, pid, key) {
   let api = null;
   if (part.type === 'tf') {
     const tbl = h('table', { class: 'tbl tf' });
-    tbl.append(h('tr', {}, h('th', {}, ''), h('th', {}, 'Statement'), h('th', {}, 'True/False'), h('th', {}, 'Correction')));
+    tbl.append(h('tr', {}, h('th', {}, ''), h('th', {}, 'Statement'), h('th', {}, 'True/False'), part.noCorr ? null : h('th', {}, 'Correction')));
     const sel = [];
     part.items.forEach((it, i) => {
       const k = `${pid}-${key}-tf${i}`;
@@ -4250,7 +4436,7 @@ function renderPart(host, q, part, pid, key) {
       s1.value = store.get(k, ''); s1.onchange = () => store.set(k, s1.value);
       const c = h('input', { class: 'txt', id: k + 'c', placeholder: 'correction (if false)', 'aria-label': 'correction' }); c.value = store.get(k + 'c', ''); c.oninput = () => store.set(k + 'c', c.value);
       sel.push(s1);
-      tbl.append(h('tr', { id: k + 'row' }, h('td', { class: 'muted' }, `${i + 1}`), h('td', {}, it[0]), h('td', {}, s1), h('td', {}, c)));
+      tbl.append(h('tr', { id: k + 'row' }, h('td', { class: 'muted' }, `${i + 1}`), h('td', {}, it[0]), h('td', {}, s1), part.noCorr ? null : h('td', {}, c)));
     });
     box.append(h('div', { class: 'tblwrap' }, tbl));
     const b = h('button', { class: 'btn primary', type: 'button' }, 'Mark my answers');
@@ -4265,9 +4451,10 @@ function renderPart(host, q, part, pid, key) {
         fb.innerHTML = `<b>${it[1] ? 'True' : 'False'}.</b> ${it[2]}`;
       });
       const m = Math.round(got * marks / part.items.length);
-      setScore(pid, key, m, marks); markRow.innerHTML = `<span class="pill">${m} / ${marks}</span> ${got} of ${part.items.length} right. For the false ones, the exam also wants the correction written next to it.`;
+      setScore(pid, key, m, marks); markRow.innerHTML = `<span class="pill">${m} / ${marks}</span> ${got} of ${part.items.length} right.${part.noCorr ? ' (This paper says: don\'t correct the false ones.)' : ' For the false ones, the exam also wants the correction written next to it.'}`;
     };
-    box.append(h('div', { class: 'ctl' }, b), markRow);
+    const oa = oaEl(q); if (oa) { oa.hidden = true; const ob = h('button', { class: 'btn ghost', type: 'button' }, 'Show the official answer key'); ob.onclick = () => { oa.hidden = !oa.hidden; ob.textContent = oa.hidden ? 'Show the official answer key' : 'Hide the official answer key'; }; box.append(h('div', { class: 'ctl' }, b, ob), markRow, oa); }
+    else box.append(h('div', { class: 'ctl' }, b), markRow);
     return;
   }
   const qtext = (q.q || '') + (q.parts ? ' ' + (part.q || '') : '');
@@ -4291,7 +4478,7 @@ function renderPart(host, q, part, pid, key) {
     b.onclick = () => { let ok = 0; cells.forEach(([t, want]) => { const g = t.value.trim().toUpperCase().replace(/[^01CD]/g, ''); const good = g === want; t.classList.toggle('good', good); t.classList.toggle('bad', !good); if (good) ok++; }); const m = Math.round(5 * ok / cells.length) + 0; markRow.innerHTML = `<span class="pill">table ${m} / 5</span> ${ok} of ${cells.length} cells right. Use the rubric below for the other 5 marks.`; setScore(pid, key + 't', m, 0); if (ok < cells.length) noteMistake({ kind: 'exam', id: key, label: 'Midterm 2025 Q.1 (marble table)', href: '#' + pid }); };
     box.append(h('div', { class: 'ctl' }, b), markRow);
     part = { ...part, rubric: [['States: 16 = (x₁x₂x₃, last exit C/D)', 2], ['Start 000C', 1], ['Accept = the 8 states ending in D', 1], ['Alphabet {A, B}', 1]], marks: 5,
-      sheet: lines([['How the levers work (as we read the figure): status 0 sends the marble LEFT, status 1 sends it RIGHT, and every lever flips after the marble passes it', 'If your teacher reads the drawing the other way, swap left and right everywhere. The method stays the same.'], ['A falls on x₁: left → exit C; right → goes to x₂', 'Under A, the left channel runs down to C. The right one meets x₂ in the middle.'], ['B falls on x₃: left → goes to x₂; right → exit D', 'Mirror image.'], ['x₂: left → C, right → D', 'The middle lever.'], ['State = x₁x₂x₃ + exit of the last marble (C or D): 8 × 2 = 16 states', 'The hint says exactly this.'], ['Start = 000C, accept = every state ending in D', 'No marble yet counts as "not D". Accept means the last marble left at D.'], ['Σ = {A, B}', 'Where you drop the marble.']]) + `<div class="tblwrap"><table class="tbl"><tr><th>state</th><th>A</th><th>B</th></tr>${MARBLE_STATES.map(sn => `<tr><td class="mono">${sn}${sn === '000C' ? ' (start)' : ''}${sn.endsWith('D') ? ' (accept)' : ''}</td><td class="mono">${marbleStep(sn.slice(0, 3), 'A')}</td><td class="mono">${marbleStep(sn.slice(0, 3), 'B')}</td></tr>`).join('')}</table></div>` };
+      sheet: lines([['the states: We have three levers where each one can have a status of 0 or 1, and an exit point with two possibilities (C or D). This gives a total of 2⁴ = 16 states: Q = {(0,0,0,C), (0,0,0,D), (1,0,0,C), (1,0,0,D), (0,1,0,C), (0,1,0,D), (0,0,1,C), (0,0,1,D), (1,1,0,C), (1,1,0,D), (1,0,1,C), (1,0,1,D), (0,1,1,C), (0,1,1,D), (1,1,1,C), (1,1,1,D)}', ''], ['the start state: Q0 = {(0,0,0,C)}', ''], ['the accept states: F = {(0,0,0,D), (1,0,0,D), (0,1,0,D), (0,0,1,D), (1,1,0,D), (1,0,1,D), (0,1,1,D), (1,1,1,D)}', ''], ['the alphabet: Σ = {A, B}', ''], ['the transition function:', '']]) + `<div class="tblwrap"><table class="tbl"><tr><th>State\\Input</th><th>A</th><th>B</th></tr>${MARBLE_STATES.map(sn => { const t = x => `(${x[0]},${x[1]},${x[2]},${x[3]})`; const tag = sn === '000C' ? ' (Initial)' : sn.endsWith('D') ? ' (Accept)' : ''; return `<tr><td class="mono">${sn === '000C' ? '→ ' : ''}${t(sn)}${tag}</td><td class="mono">${t(marbleStep(sn.slice(0, 3), 'A'))}</td><td class="mono">${t(marbleStep(sn.slice(0, 3), 'B'))}</td></tr>`; }).join('')}</table></div>` };
   }
   else if (part.type === 'trace') {
     const k = `${pid}-${key}-tr`; const t = h('textarea', { class: 'ta mono', id: k, rows: 8, 'aria-label': 'your stack updates', placeholder: 'Write the stack after each step, top first.' }); t.value = store.get(k, ''); t.oninput = () => store.set(k, t.value);
@@ -4307,10 +4494,12 @@ function renderPart(host, q, part, pid, key) {
   reveal.onclick = () => {
     sheetBox.hidden = !sheetBox.hidden; reveal.textContent = sheetBox.hidden ? 'I tried. Show the model answer' : 'Hide the model answer';
     if (sheetBox.dataset.ready) return; sheetBox.dataset.ready = 1;
-    sheetBox.append(h('div', { class: 'sheet-h' }, 'Model answer sheet'));
+    const oa = oaEl(q); if (oa) sheetBox.append(oa);
+    if (part.sheet || part.modelText || q.tree) sheetBox.append(h('div', { class: 'sheet-h' }, oa ? 'The same answer, typed' : 'Model answer sheet'));
     if (part.type === 'subset') { SubsetStepper(sheetBox, part.nfa, { alpha: part.alpha, title: 'Model answer: subset construction', pos: q.pos, loops: q.loops, w: q.w, h: q.h, bends: q.bends, hideEmpty: q.hideEmpty }); }
     if (part.sheet) sheetBox.append(h('div', { html: part.sheet }));
     if (part.modelText) sheetBox.append(h('pre', { class: 'pre mono' }, part.modelText), api && api.set ? h('button', { class: 'btn', type: 'button', onclick: () => api.set(part.modelText) }, 'Put this answer in my box') : null);
+    if ((part.model || []).length && oa) sheetBox.append(h('div', { class: 'sheet-h' }, 'The same machine, ready to copy onto your canvas'));
     (part.model || []).forEach(sp => { Diagram(sheetBox, sp); if (api && api.load) sheetBox.append(h('button', { class: 'btn', type: 'button', onclick: () => api.load(sp) }, 'Copy onto my canvas')); });
     if (q.tree) sheetBox.append(h('div', { class: 'treewrap' }, treeSVG(fromNested(q.tree), { isVar: x => !/^[a-z]/.test(x) || x.startsWith('⟨') })));
     if (part.type === 'trace') CFGPDATrace(sheetBox, q.grammar || GE, [q.sentence]);
@@ -4340,7 +4529,7 @@ function Paper(sec, paper) {
   sec.append(h('div', { class: 'box recipe' }, h('div', { class: 'bt' }, 'How to use this paper'), h('ol', {}, h('li', {}, 'Answer each question first, like in the exam hall: draw, write or choose.'), h('li', {}, 'Press "Check my answer" where it exists: the site tests your machine, grammar or regex on hundreds of strings.'), h('li', {}, 'Then open the model answer sheet, compare, and mark yourself with the rubric.'), h('li', {}, 'Anything you get wrong goes to your Mistakes notebook automatically.'))));
   paper.qs.forEach((q, qi) => {
     const qb = h('div', { class: 'qcard', id: paper.id + '-q' + qi });
-    const tags = (q.L || []).map(l => `L${l}`).join(' · ');
+    const tags = (q.L || []).map(l => l === 0 ? 'after L12' : `L${l}`).join(' · ');
     qb.append(h('div', { class: 'qhead' }, h('span', { class: 'qnum' }, q.n), q.title ? h('span', { class: 'qtitle' }, q.title) : null, h('span', { class: 'qmarks' }, `[${q.marks} marks]`), tags ? h('span', { class: 'qtag' }, tags) : null));
     qb.append(h('div', { class: 'qtext', html: q.q }));
     const f = figEl(q); if (f) qb.append(f);
@@ -4556,6 +4745,363 @@ Object.assign(W, {
   notebook: el => { Notebook(el); window.addEventListener('hashchange', () => { if (location.hash === '#notebook') Notebook(el); }); }
 });
 Object.assign(QZ, { 'quiz-class': QZ_CLASS, 'quiz-flaw': QZ_FLAW });
+const ASSIGN1 = [
+{
+"n": 8,
+"lvl": "Easy",
+"id": "as1-8",
+"kind": "dfa",
+"name": "#8 at least three a's",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w | w contains at least three a's}, give its formal definition and draw it.",
+"test": w => cnt(w, 'a') >= 3,
+"sample": "start: q0\naccept: q3\nq0 a q1\nq0 b q0\nq1 a q2\nq1 b q1\nq2 a q3\nq2 b q2\nq3 a q3\nq3 b q3",
+"why": "<p>Answer: q<sub>i</sub> remembers that i a's have been read (i = 0, 1, 2, 3 or more). The sought DFA should accept the string if it ends in q3.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q3}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0</td><td class=\"mono\">q1</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q1</td><td class=\"mono\">q2</td><td class=\"mono\">q1</td></tr><tr><td class=\"mono\">q2</td><td class=\"mono\">q3</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q3 (accept)</td><td class=\"mono\">q3</td><td class=\"mono\">q3</td></tr></table></div>"
+},
+{
+"n": 13,
+"lvl": "Easy",
+"id": "as1-13",
+"kind": "dfa",
+"name": "#13 length at most 5",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w | the length of w is at most 5}.",
+"test": w => w.length <= 5,
+"sample": "start: q0\naccept: q0 q1 q2 q3 q4 q5\nq0 a q1\nq0 b q1\nq1 a q2\nq1 b q2\nq2 a q3\nq2 b q3\nq3 a q4\nq3 b q4\nq4 a q5\nq4 b q5\nq5 a q6\nq5 b q6\nq6 a q6\nq6 b q6",
+"why": "<p>Answer: q<sub>i</sub> remembers that i symbols have been read. q6 is an error (trap) state for strings longer than 5.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3, q4, q5, q6}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q0, q1, q2, q3, q4, q5}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0 (accept)</td><td class=\"mono\">q1</td><td class=\"mono\">q1</td></tr><tr><td class=\"mono\">q1 (accept)</td><td class=\"mono\">q2</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q2 (accept)</td><td class=\"mono\">q3</td><td class=\"mono\">q3</td></tr><tr><td class=\"mono\">q3 (accept)</td><td class=\"mono\">q4</td><td class=\"mono\">q4</td></tr><tr><td class=\"mono\">q4 (accept)</td><td class=\"mono\">q5</td><td class=\"mono\">q5</td></tr><tr><td class=\"mono\">q5 (accept)</td><td class=\"mono\">q6</td><td class=\"mono\">q6</td></tr><tr><td class=\"mono\">q6</td><td class=\"mono\">q6</td><td class=\"mono\">q6</td></tr></table></div>"
+},
+{
+"n": 7,
+"lvl": "Easy",
+"id": "as1-7",
+"kind": "dfa",
+"name": "#7 begins with a and ends with ab",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w | w begins with a and ends with ab}.",
+"test": w => w.startsWith('a') && w.endsWith('ab') && w.length >= 2,
+"sample": "start: q0\naccept: q2\nq0 a q1\nq0 b q4\nq1 a q1\nq1 b q2\nq2 a q1\nq2 b q3\nq3 a q1\nq3 b q3\nq4 a q4\nq4 b q4",
+"why": "<p>Answer: After the first a, q1 = \"the last symbol is a\", q2 = \"the string ends with ab\", q3 = \"ends with bb\". A first symbol b goes to the error state q4.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3, q4}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q2}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0</td><td class=\"mono\">q1</td><td class=\"mono\">q4</td></tr><tr><td class=\"mono\">q1</td><td class=\"mono\">q1</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q2 (accept)</td><td class=\"mono\">q1</td><td class=\"mono\">q3</td></tr><tr><td class=\"mono\">q3</td><td class=\"mono\">q1</td><td class=\"mono\">q3</td></tr><tr><td class=\"mono\">q4</td><td class=\"mono\">q4</td><td class=\"mono\">q4</td></tr></table></div>"
+},
+{
+"n": 5,
+"lvl": "Medium",
+"id": "as1-5",
+"kind": "dfa",
+"name": "#5 does not contain exactly two a's",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w | w is any string that doesn't contain exactly two a's}.",
+"test": w => cnt(w, 'a') !== 2,
+"sample": "start: q0\naccept: q0 q1 q3\nq0 a q1\nq0 b q0\nq1 a q2\nq1 b q1\nq2 a q3\nq2 b q2\nq3 a q3\nq3 b q3",
+"why": "<p>Answer: Build the DFA for \"exactly two a's\" (accept q2) and complement it: every non-accept state becomes accepting and vice versa.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q0, q1, q3}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0 (accept)</td><td class=\"mono\">q1</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q1 (accept)</td><td class=\"mono\">q2</td><td class=\"mono\">q1</td></tr><tr><td class=\"mono\">q2</td><td class=\"mono\">q3</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q3 (accept)</td><td class=\"mono\">q3</td><td class=\"mono\">q3</td></tr></table></div>"
+},
+{
+"n": 9,
+"lvl": "Medium",
+"id": "as1-9",
+"kind": "dfa",
+"name": "#9 contains abab",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w | w contains the substring abab}.",
+"test": w => w.includes('abab'),
+"sample": "start: q0\naccept: q4\nq0 a q1\nq0 b q0\nq1 a q1\nq1 b q2\nq2 a q3\nq2 b q0\nq3 a q1\nq3 b q4\nq4 a q4\nq4 b q4",
+"why": "<p>Answer: q<sub>i</sub> = the longest suffix read so far that is a prefix of abab has length i. When abab is completed we stay in q4.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3, q4}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q4}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0</td><td class=\"mono\">q1</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q1</td><td class=\"mono\">q1</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q2</td><td class=\"mono\">q3</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q3</td><td class=\"mono\">q1</td><td class=\"mono\">q4</td></tr><tr><td class=\"mono\">q4 (accept)</td><td class=\"mono\">q4</td><td class=\"mono\">q4</td></tr></table></div>"
+},
+{
+"n": 18,
+"lvl": "Medium",
+"id": "as1-18",
+"kind": "dfa",
+"name": "#18 |w| mod 3 = 0",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w : |w| mod 3 = 0}.",
+"test": w => w.length % 3 === 0,
+"sample": "start: q0\naccept: q0\nq0 a q1\nq0 b q1\nq1 a q2\nq1 b q2\nq2 a q0\nq2 b q0",
+"why": "<p>Answer: q<sub>i</sub> = the length read so far mod 3 is i.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q0}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0 (accept)</td><td class=\"mono\">q1</td><td class=\"mono\">q1</td></tr><tr><td class=\"mono\">q1</td><td class=\"mono\">q2</td><td class=\"mono\">q2</td></tr><tr><td class=\"mono\">q2</td><td class=\"mono\">q0</td><td class=\"mono\">q0</td></tr></table></div>"
+},
+{
+"n": 21,
+"lvl": "Hard",
+"id": "as1-21",
+"kind": "dfa",
+"name": "#21 nₐ(w) mod 3 > n_b(w) mod 3",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w : nₐ(w) mod 3 > n_b(w) mod 3}.",
+"test": w => cnt(w, 'a') % 3 > cnt(w, 'b') % 3,
+"sample": "start: q00\naccept: q10 q20 q21\nq00 a q10\nq00 b q01\nq01 a q11\nq01 b q02\nq02 a q12\nq02 b q00\nq10 a q20\nq10 b q11\nq11 a q21\nq11 b q12\nq12 a q22\nq12 b q10\nq20 a q00\nq20 b q21\nq21 a q01\nq21 b q22\nq22 a q02\nq22 b q20",
+"why": "<p>Answer: Define nine states q<sub>ij</sub>, one for each combination i = nₐ(w) mod 3 and j = n_b(w) mod 3. The DFA accepts if it ends in a state with i &gt; j: q10, q20, q21.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q00, q01, q02, q10, q11, q12, q20, q21, q22}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q00</li><li>the accept states, F = {q10, q20, q21}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q00</td><td class=\"mono\">q10</td><td class=\"mono\">q01</td></tr><tr><td class=\"mono\">q01</td><td class=\"mono\">q11</td><td class=\"mono\">q02</td></tr><tr><td class=\"mono\">q02</td><td class=\"mono\">q12</td><td class=\"mono\">q00</td></tr><tr><td class=\"mono\">q10 (accept)</td><td class=\"mono\">q20</td><td class=\"mono\">q11</td></tr><tr><td class=\"mono\">q11</td><td class=\"mono\">q21</td><td class=\"mono\">q12</td></tr><tr><td class=\"mono\">q12</td><td class=\"mono\">q22</td><td class=\"mono\">q10</td></tr><tr><td class=\"mono\">q20 (accept)</td><td class=\"mono\">q00</td><td class=\"mono\">q21</td></tr><tr><td class=\"mono\">q21 (accept)</td><td class=\"mono\">q01</td><td class=\"mono\">q22</td></tr><tr><td class=\"mono\">q22</td><td class=\"mono\">q02</td><td class=\"mono\">q20</td></tr></table></div>"
+},
+{
+"n": 26,
+"lvl": "Hard",
+"id": "as1-26",
+"kind": "dfa",
+"name": "#26 every run of a's has length two or three",
+"alpha": [
+"a",
+"b"
+],
+"q": "Construct a DFA for L = {w : every run of a's has length either two or three}.",
+"test": w => (w.match(/a+/g) || []).every(r => r.length === 2 || r.length === 3),
+"sample": "start: q0\naccept: q0 q2 q3\nq0 a q1\nq0 b q0\nq1 a q2\nq1 b q4\nq2 a q3\nq2 b q0\nq3 a q4\nq3 b q0\nq4 a q4\nq4 b q4",
+"why": "<p>Answer: q0 = no unfinished run; q1, q2, q3 = the current run of a's has length 1, 2, 3. A b after a run of length 1, or a fourth a, goes to the error state q4.</p><div class=\"wl\"><b>Formal definition: M = (Q, Σ, δ, q0, F)</b></div><ul class=\"offl\"><li>the states, Q = {q0, q1, q2, q3, q4}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, q0</li><li>the accept states, F = {q0, q2, q3}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ q0 (accept)</td><td class=\"mono\">q1</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q1</td><td class=\"mono\">q2</td><td class=\"mono\">q4</td></tr><tr><td class=\"mono\">q2 (accept)</td><td class=\"mono\">q3</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q3 (accept)</td><td class=\"mono\">q4</td><td class=\"mono\">q0</td></tr><tr><td class=\"mono\">q4</td><td class=\"mono\">q4</td><td class=\"mono\">q4</td></tr></table></div>"
+}
+];
+const ASSIGN2 = [
+{
+"lvl": "Level 1",
+"id": "as2-1n",
+"kind": "nfa",
+"name": "#1 begins with a and ends with b — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w begins with a and ends with b}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => w.startsWith('a') && w.endsWith('b'),
+"sample": "start: p0\naccept: p2\np0 a p1\np1 a p1\np1 b p1\np1 b p2",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, p0, F)</b></div><ul class=\"offl\"><li>the states, Q = {p0, p1, p2}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, p0</li><li>the accept states, F = {p2}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ p0</td><td class=\"mono\">{p1}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p1</td><td class=\"mono\">{p1}</td><td class=\"mono\">{p1, p2}</td></tr><tr><td class=\"mono\">p2 (accept)</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td></tr></table></div>"
+},
+{
+"lvl": "Level 1",
+"id": "as2-1d",
+"kind": "dfa",
+"name": "#1 begins with a and ends with b — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w begins with a and ends with b}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => w.startsWith('a') && w.endsWith('b'),
+"sample": "start: Q0\naccept: Q3\nQ0 a Q1\nQ0 b Q2\nQ1 a Q1\nQ1 b Q3\nQ2 a Q2\nQ2 b Q2\nQ3 a Q1\nQ3 b Q3",
+"why": "<p>Because a set with 3 elements has 2<sup>3</sup> = 8 subsets, using this construction might require 8 states. In our case, we get by with just 4 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {p0}. The DFA states Q3 are the accept states as they contain one or more of the NFA accept states {p2}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {p0}</td><td class=\"mono\">{p1} = Q1</td><td class=\"mono\">∅ = Q2</td></tr><tr><td class=\"mono\">Q1 = {p1}</td><td class=\"mono\">{p1} = Q1</td><td class=\"mono\">{p1, p2} = Q3</td></tr><tr><td class=\"mono\">Q2 = ∅</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">∅ = Q2</td></tr><tr><td class=\"mono\">Q3 = {p1, p2} (Accept)</td><td class=\"mono\">{p1} = Q1</td><td class=\"mono\">{p1, p2} = Q3</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {p0}</li><li>the accept states, F' = {Q3}</li><li>the transition function δ': the table above</li></ul>"
+},
+{
+"lvl": "Level 1",
+"id": "as2-6n",
+"kind": "nfa",
+"name": "#6 starts with aa or ends with bb — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w starts with aa or ends with bb}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => w.startsWith('aa') || w.endsWith('bb'),
+"sample": "start: p0\naccept: p3 p6\np0 ε p1\np0 ε p4\np1 a p2\np2 a p3\np3 a p3\np3 b p3\np4 a p4\np4 b p4\np4 b p5\np5 b p6",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, p0, F)</b></div><ul class=\"offl\"><li>the states, Q = {p0, p1, p2, p3, p4, p5, p6}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, p0</li><li>the accept states, F = {p3, p6}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th><th>ε</th></tr><tr><td class=\"mono\">→ p0</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td><td class=\"mono\">{p1, p4}</td></tr><tr><td class=\"mono\">p1</td><td class=\"mono\">{p2}</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p2</td><td class=\"mono\">{p3}</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p3 (accept)</td><td class=\"mono\">{p3}</td><td class=\"mono\">{p3}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p4</td><td class=\"mono\">{p4}</td><td class=\"mono\">{p4, p5}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p5</td><td class=\"mono\">∅</td><td class=\"mono\">{p6}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p6 (accept)</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td><td class=\"mono\">∅</td></tr></table></div>"
+},
+{
+"lvl": "Level 1",
+"id": "as2-6d",
+"kind": "dfa",
+"name": "#6 starts with aa or ends with bb — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w starts with aa or ends with bb}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => w.startsWith('aa') || w.endsWith('bb'),
+"sample": "start: Q0\naccept: Q3 Q5 Q6 Q7\nQ0 a Q1\nQ0 b Q2\nQ1 a Q3\nQ1 b Q2\nQ2 a Q4\nQ2 b Q5\nQ3 a Q3\nQ3 b Q6\nQ4 a Q4\nQ4 b Q2\nQ5 a Q4\nQ5 b Q5\nQ6 a Q3\nQ6 b Q7\nQ7 a Q3\nQ7 b Q7",
+"why": "<p>Because a set with 7 elements has 2<sup>7</sup> = 128 subsets, using this construction might require 128 states. In our case, we get by with just 8 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {p0, p1, p4}. The DFA states Q3, Q5, Q6, Q7 are the accept states as they contain one or more of the NFA accept states {p3, p6}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {p0, p1, p4}</td><td class=\"mono\">{p2, p4} = Q1</td><td class=\"mono\">{p4, p5} = Q2</td></tr><tr><td class=\"mono\">Q1 = {p2, p4}</td><td class=\"mono\">{p3, p4} = Q3</td><td class=\"mono\">{p4, p5} = Q2</td></tr><tr><td class=\"mono\">Q2 = {p4, p5}</td><td class=\"mono\">{p4} = Q4</td><td class=\"mono\">{p4, p5, p6} = Q5</td></tr><tr><td class=\"mono\">Q3 = {p3, p4} (Accept)</td><td class=\"mono\">{p3, p4} = Q3</td><td class=\"mono\">{p3, p4, p5} = Q6</td></tr><tr><td class=\"mono\">Q4 = {p4}</td><td class=\"mono\">{p4} = Q4</td><td class=\"mono\">{p4, p5} = Q2</td></tr><tr><td class=\"mono\">Q5 = {p4, p5, p6} (Accept)</td><td class=\"mono\">{p4} = Q4</td><td class=\"mono\">{p4, p5, p6} = Q5</td></tr><tr><td class=\"mono\">Q6 = {p3, p4, p5} (Accept)</td><td class=\"mono\">{p3, p4} = Q3</td><td class=\"mono\">{p3, p4, p5, p6} = Q7</td></tr><tr><td class=\"mono\">Q7 = {p3, p4, p5, p6} (Accept)</td><td class=\"mono\">{p3, p4} = Q3</td><td class=\"mono\">{p3, p4, p5, p6} = Q7</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {p0, p1, p4}</li><li>the accept states, F' = {Q3, Q5, Q6, Q7}</li><li>the transition function δ': the table above</li></ul>"
+},
+{
+"lvl": "Level 2",
+"id": "as2-11n",
+"kind": "nfa",
+"name": "#11 contains ab and has odd length — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w contains ab as a substring and has an odd length}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => w.includes('ab') && w.length % 2 === 1,
+"sample": "start: E0\naccept: O2\nE0 a O0\nE0 a OA\nE0 b O0\nO0 a E0\nO0 a EA\nO0 b E0\nEA b O2\nOA b E2\nE2 a O2\nE2 b O2\nO2 a E2\nO2 b E2",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, E0, F)</b></div><ul class=\"offl\"><li>the states, Q = {E0, O0, EA, OA, E2, O2}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, E0</li><li>the accept states, F = {O2}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ E0</td><td class=\"mono\">{O0, OA}</td><td class=\"mono\">{O0}</td></tr><tr><td class=\"mono\">O0</td><td class=\"mono\">{E0, EA}</td><td class=\"mono\">{E0}</td></tr><tr><td class=\"mono\">EA</td><td class=\"mono\">∅</td><td class=\"mono\">{O2}</td></tr><tr><td class=\"mono\">OA</td><td class=\"mono\">∅</td><td class=\"mono\">{E2}</td></tr><tr><td class=\"mono\">E2</td><td class=\"mono\">{O2}</td><td class=\"mono\">{O2}</td></tr><tr><td class=\"mono\">O2 (accept)</td><td class=\"mono\">{E2}</td><td class=\"mono\">{E2}</td></tr></table></div>"
+},
+{
+"lvl": "Level 2",
+"id": "as2-11d",
+"kind": "dfa",
+"name": "#11 contains ab and has odd length — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w contains ab as a substring and has an odd length}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => w.includes('ab') && w.length % 2 === 1,
+"sample": "start: Q0\naccept: Q5 Q6\nQ0 a Q1\nQ0 b Q2\nQ1 a Q3\nQ1 b Q4\nQ2 a Q3\nQ2 b Q0\nQ3 a Q1\nQ3 b Q5\nQ4 a Q6\nQ4 b Q5\nQ5 a Q7\nQ5 b Q4\nQ6 a Q7\nQ6 b Q4\nQ7 a Q6\nQ7 b Q5",
+"why": "<p>Because a set with 6 elements has 2<sup>6</sup> = 64 subsets, using this construction might require 64 states. In our case, we get by with just 8 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {E0}. The DFA states Q5, Q6 are the accept states as they contain one or more of the NFA accept states {O2}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {E0}</td><td class=\"mono\">{O0, OA} = Q1</td><td class=\"mono\">{O0} = Q2</td></tr><tr><td class=\"mono\">Q1 = {O0, OA}</td><td class=\"mono\">{E0, EA} = Q3</td><td class=\"mono\">{E0, E2} = Q4</td></tr><tr><td class=\"mono\">Q2 = {O0}</td><td class=\"mono\">{E0, EA} = Q3</td><td class=\"mono\">{E0} = Q0</td></tr><tr><td class=\"mono\">Q3 = {E0, EA}</td><td class=\"mono\">{O0, OA} = Q1</td><td class=\"mono\">{O0, O2} = Q5</td></tr><tr><td class=\"mono\">Q4 = {E0, E2}</td><td class=\"mono\">{O0, OA, O2} = Q6</td><td class=\"mono\">{O0, O2} = Q5</td></tr><tr><td class=\"mono\">Q5 = {O0, O2} (Accept)</td><td class=\"mono\">{E0, EA, E2} = Q7</td><td class=\"mono\">{E0, E2} = Q4</td></tr><tr><td class=\"mono\">Q6 = {O0, OA, O2} (Accept)</td><td class=\"mono\">{E0, EA, E2} = Q7</td><td class=\"mono\">{E0, E2} = Q4</td></tr><tr><td class=\"mono\">Q7 = {E0, EA, E2}</td><td class=\"mono\">{O0, OA, O2} = Q6</td><td class=\"mono\">{O0, O2} = Q5</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {E0}</li><li>the accept states, F' = {Q5, Q6}</li><li>the transition function δ': the table above</li></ul>"
+},
+{
+"lvl": "Level 2",
+"id": "as2-14n",
+"kind": "nfa",
+"name": "#14 starts with b and contains aaa — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w starts with b and contains aaa as a substring}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => w.startsWith('b') && w.includes('aaa'),
+"sample": "start: p0\naccept: p4\np0 b p1\np1 a p1\np1 a p2\np1 b p1\np2 a p3\np3 a p4\np4 a p4\np4 b p4",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, p0, F)</b></div><ul class=\"offl\"><li>the states, Q = {p0, p1, p2, p3, p4}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, p0</li><li>the accept states, F = {p4}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ p0</td><td class=\"mono\">∅</td><td class=\"mono\">{p1}</td></tr><tr><td class=\"mono\">p1</td><td class=\"mono\">{p1, p2}</td><td class=\"mono\">{p1}</td></tr><tr><td class=\"mono\">p2</td><td class=\"mono\">{p3}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p3</td><td class=\"mono\">{p4}</td><td class=\"mono\">∅</td></tr><tr><td class=\"mono\">p4 (accept)</td><td class=\"mono\">{p4}</td><td class=\"mono\">{p4}</td></tr></table></div>"
+},
+{
+"lvl": "Level 2",
+"id": "as2-14d",
+"kind": "dfa",
+"name": "#14 starts with b and contains aaa — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w starts with b and contains aaa as a substring}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => w.startsWith('b') && w.includes('aaa'),
+"sample": "start: Q0\naccept: Q5 Q6 Q7\nQ0 a Q1\nQ0 b Q2\nQ1 a Q1\nQ1 b Q1\nQ2 a Q3\nQ2 b Q2\nQ3 a Q4\nQ3 b Q2\nQ4 a Q5\nQ4 b Q2\nQ5 a Q5\nQ5 b Q6\nQ6 a Q7\nQ6 b Q6\nQ7 a Q5\nQ7 b Q6",
+"why": "<p>Because a set with 5 elements has 2<sup>5</sup> = 32 subsets, using this construction might require 32 states. In our case, we get by with just 8 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {p0}. The DFA states Q5, Q6, Q7 are the accept states as they contain one or more of the NFA accept states {p4}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {p0}</td><td class=\"mono\">∅ = Q1</td><td class=\"mono\">{p1} = Q2</td></tr><tr><td class=\"mono\">Q1 = ∅</td><td class=\"mono\">∅ = Q1</td><td class=\"mono\">∅ = Q1</td></tr><tr><td class=\"mono\">Q2 = {p1}</td><td class=\"mono\">{p1, p2} = Q3</td><td class=\"mono\">{p1} = Q2</td></tr><tr><td class=\"mono\">Q3 = {p1, p2}</td><td class=\"mono\">{p1, p2, p3} = Q4</td><td class=\"mono\">{p1} = Q2</td></tr><tr><td class=\"mono\">Q4 = {p1, p2, p3}</td><td class=\"mono\">{p1, p2, p3, p4} = Q5</td><td class=\"mono\">{p1} = Q2</td></tr><tr><td class=\"mono\">Q5 = {p1, p2, p3, p4} (Accept)</td><td class=\"mono\">{p1, p2, p3, p4} = Q5</td><td class=\"mono\">{p1, p4} = Q6</td></tr><tr><td class=\"mono\">Q6 = {p1, p4} (Accept)</td><td class=\"mono\">{p1, p2, p4} = Q7</td><td class=\"mono\">{p1, p4} = Q6</td></tr><tr><td class=\"mono\">Q7 = {p1, p2, p4} (Accept)</td><td class=\"mono\">{p1, p2, p3, p4} = Q5</td><td class=\"mono\">{p1, p4} = Q6</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {p0}</li><li>the accept states, F' = {Q5, Q6, Q7}</li><li>the transition function δ': the table above</li></ul>"
+},
+{
+"lvl": "Level 3",
+"id": "as2-21n",
+"kind": "nfa",
+"name": "#21 at least three a's, any two a's separated by at least two b's — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w contains at least three a's, and any two a's are separated by at least two b's}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => cnt(w, 'a') >= 3 && !/a(?:b?)a/.test(w) && !/ab(?=a)/.test(w),
+"sample": "start: s\naccept: a3 x3 y3\ns a a1\ns b s\na1 b x1\nx1 b y1\ny1 a a2\ny1 b y1\na2 b x2\nx2 b y2\ny2 a a3\ny2 b y2\na3 b x3\nx3 b y3\ny3 a a3\ny3 b y3",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, s, F)</b></div><ul class=\"offl\"><li>the states, Q = {s, a1, x1, y1, a2, x2, y2, a3, x3, y3}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, s</li><li>the accept states, F = {a3, x3, y3}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ s</td><td class=\"mono\">{a1}</td><td class=\"mono\">{s}</td></tr><tr><td class=\"mono\">a1</td><td class=\"mono\">∅</td><td class=\"mono\">{x1}</td></tr><tr><td class=\"mono\">x1</td><td class=\"mono\">∅</td><td class=\"mono\">{y1}</td></tr><tr><td class=\"mono\">y1</td><td class=\"mono\">{a2}</td><td class=\"mono\">{y1}</td></tr><tr><td class=\"mono\">a2</td><td class=\"mono\">∅</td><td class=\"mono\">{x2}</td></tr><tr><td class=\"mono\">x2</td><td class=\"mono\">∅</td><td class=\"mono\">{y2}</td></tr><tr><td class=\"mono\">y2</td><td class=\"mono\">{a3}</td><td class=\"mono\">{y2}</td></tr><tr><td class=\"mono\">a3 (accept)</td><td class=\"mono\">∅</td><td class=\"mono\">{x3}</td></tr><tr><td class=\"mono\">x3 (accept)</td><td class=\"mono\">∅</td><td class=\"mono\">{y3}</td></tr><tr><td class=\"mono\">y3 (accept)</td><td class=\"mono\">{a3}</td><td class=\"mono\">{y3}</td></tr></table></div>"
+},
+{
+"lvl": "Level 3",
+"id": "as2-21d",
+"kind": "dfa",
+"name": "#21 at least three a's, any two a's separated by at least two b's — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | w contains at least three a's, and any two a's are separated by at least two b's}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => cnt(w, 'a') >= 3 && !/a(?:b?)a/.test(w) && !/ab(?=a)/.test(w),
+"sample": "start: Q0\naccept: Q8 Q9 Q10\nQ0 a Q1\nQ0 b Q0\nQ1 a Q2\nQ1 b Q3\nQ2 a Q2\nQ2 b Q2\nQ3 a Q2\nQ3 b Q4\nQ4 a Q5\nQ4 b Q4\nQ5 a Q2\nQ5 b Q6\nQ6 a Q2\nQ6 b Q7\nQ7 a Q8\nQ7 b Q7\nQ8 a Q2\nQ8 b Q9\nQ9 a Q2\nQ9 b Q10\nQ10 a Q8\nQ10 b Q10",
+"why": "<p>Because a set with 10 elements has 2<sup>10</sup> = 1024 subsets, using this construction might require 1024 states. In our case, we get by with just 11 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {s}. The DFA states Q8, Q9, Q10 are the accept states as they contain one or more of the NFA accept states {a3, x3, y3}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {s}</td><td class=\"mono\">{a1} = Q1</td><td class=\"mono\">{s} = Q0</td></tr><tr><td class=\"mono\">Q1 = {a1}</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{x1} = Q3</td></tr><tr><td class=\"mono\">Q2 = ∅</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">∅ = Q2</td></tr><tr><td class=\"mono\">Q3 = {x1}</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{y1} = Q4</td></tr><tr><td class=\"mono\">Q4 = {y1}</td><td class=\"mono\">{a2} = Q5</td><td class=\"mono\">{y1} = Q4</td></tr><tr><td class=\"mono\">Q5 = {a2}</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{x2} = Q6</td></tr><tr><td class=\"mono\">Q6 = {x2}</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{y2} = Q7</td></tr><tr><td class=\"mono\">Q7 = {y2}</td><td class=\"mono\">{a3} = Q8</td><td class=\"mono\">{y2} = Q7</td></tr><tr><td class=\"mono\">Q8 = {a3} (Accept)</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{x3} = Q9</td></tr><tr><td class=\"mono\">Q9 = {x3} (Accept)</td><td class=\"mono\">∅ = Q2</td><td class=\"mono\">{y3} = Q10</td></tr><tr><td class=\"mono\">Q10 = {y3} (Accept)</td><td class=\"mono\">{a3} = Q8</td><td class=\"mono\">{y3} = Q10</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {s}</li><li>the accept states, F' = {Q8, Q9, Q10}</li><li>the transition function δ': the table above</li></ul>"
+},
+{
+"lvl": "Level 3",
+"id": "as2-26n",
+"kind": "nfa",
+"name": "#26 between any two a's there is an even number of b's — NFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | between any two occurrences of a in w, there is an even number of b's}. <b>Step 1:</b> construct an NFA and give its formal definition.",
+"test": w => (w.match(/a(b*)(?=a)/g) || []).every(m => (m.length - 1) % 2 === 0),
+"sample": "start: s\naccept: s E O\ns a E\ns b s\nE a E\nE b O\nO b E",
+"why": "<div class=\"wl\"><b>Formal definition: N = (Q, Σ, δ, s, F)</b></div><ul class=\"offl\"><li>the states, Q = {s, E, O}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, s</li><li>the accept states, F = {s, E, O}</li><li>the transition function δ:</li></ul><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ s (accept)</td><td class=\"mono\">{E}</td><td class=\"mono\">{s}</td></tr><tr><td class=\"mono\">E (accept)</td><td class=\"mono\">{E}</td><td class=\"mono\">{O}</td></tr><tr><td class=\"mono\">O (accept)</td><td class=\"mono\">∅</td><td class=\"mono\">{E}</td></tr></table></div>"
+},
+{
+"lvl": "Level 3",
+"id": "as2-26d",
+"kind": "dfa",
+"name": "#26 between any two a's there is an even number of b's — NFA → DFA",
+"alpha": [
+"a",
+"b"
+],
+"q": "L = {w ∈ {a,b}* | between any two occurrences of a in w, there is an even number of b's}. <b>Step 2:</b> convert your NFA into a DFA using the subset construction.",
+"test": w => (w.match(/a(b*)(?=a)/g) || []).every(m => (m.length - 1) % 2 === 0),
+"sample": "start: Q0\naccept: Q0 Q1 Q2\nQ0 a Q1\nQ0 b Q0\nQ1 a Q1\nQ1 b Q2\nQ2 a Q3\nQ2 b Q1\nQ3 a Q3\nQ3 b Q3",
+"why": "<p>Because a set with 3 elements has 2<sup>3</sup> = 8 subsets, using this construction might require 8 states. In our case, we get by with just 4 states by considering only the DFA states (subsets of Q) that are reachable from the initial state {s}. The DFA states Q0, Q1, Q2 are the accept states as they contain one or more of the NFA accept states {s, E, O}.</p><div class=\"tblwrap\"><table class=\"tbl\"><tr><th>State\\Input</th><th>a</th><th>b</th></tr><tr><td class=\"mono\">→ Q0 = {s} (Accept)</td><td class=\"mono\">{E} = Q1</td><td class=\"mono\">{s} = Q0</td></tr><tr><td class=\"mono\">Q1 = {E} (Accept)</td><td class=\"mono\">{E} = Q1</td><td class=\"mono\">{O} = Q2</td></tr><tr><td class=\"mono\">Q2 = {O} (Accept)</td><td class=\"mono\">∅ = Q3</td><td class=\"mono\">{E} = Q1</td></tr><tr><td class=\"mono\">Q3 = ∅</td><td class=\"mono\">∅ = Q3</td><td class=\"mono\">∅ = Q3</td></tr></table></div><div class=\"wl\"><b>Formal definition of the DFA: M = (Q', Σ, δ', Q0, F')</b></div><ul class=\"offl\"><li>the states, Q' = {Q0, Q1, Q2, Q3}</li><li>the alphabet, Σ = {a, b}</li><li>the start state, Q0 = {s}</li><li>the accept states, F' = {Q0, Q1, Q2}</li><li>the transition function δ': the table above</li></ul>"
+}
+];
+/* ================= ASSIGNMENTS SECTION ================= */
+const PL = (s, inL, len, xyz, pump, why) => `<p>Assume that L is a regular language and obtain a contradiction. Let p be the pumping length given by the pumping lemma. We use the string <b>s = ${s}</b>. This string is in L${inL ? ' (' + inL + ')' : ''}, and its length (${len}) is larger than p. Based on the pumping lemma, the string can be written as s = xyz, where</p><ol><li>for each i ≥ 0, xy<sup>i</sup>z ∈ L,</li><li>|y| &gt; 0, and</li><li>|xy| ≤ p.</li></ol><p>We assume that Conditions 2 and 3 are satisfied and show that Condition 1 couldn't be satisfied. ${xyz} Thus, ${pump} Clearly, this string doesn't have the structure of the strings in L (${why}), and thus s can't be a member of L. That violates Condition 1 of the lemma and is thus a contradiction. So, the assumption that L is regular must be false. Hence, we have proved that L is not regular.</p>`;
+const ONLYA = rest => `Since |xy| ≤ p, both x, y contain only the 'a' alphabet. In fact, a general expression for the string would be s = xyz = (a<sup>k</sup>)(a<sup>l</sup>)(${rest}), |y| = l &gt; 0, |xy| = k + l ≤ p.`;
+const ASSIGN3P = [
+  { id: 'as3-1', n: 1, lvl: 'Easy', name: '#1 L = {aⁿb²ⁿ | n ≥ 0}', q: 'Use the pumping lemma to prove that L = {aⁿb²ⁿ | n ≥ 0} is not regular.',
+    why: PL('a<sup>p</sup>b<sup>2p</sup>', 'n = p', '3p', ONLYA('a<sup>p−(k+l)</sup>b<sup>2p</sup>'), 'if we pump up, xy<sup>2</sup>z = (a<sup>k</sup>)(a<sup>2l</sup>)(a<sup>p−(k+l)</sup>b<sup>2p</sup>) = a<sup>p+l</sup>b<sup>2p</sup>.', 'the number of b\'s, 2p, is not twice the number of a\'s, 2(p + l) = 2p + 2l ≠ 2p') },
+  { id: 'as3-2', n: 2, lvl: 'Easy', name: '#2 L = {w | nₐ(w) = n_b(w)}', q: 'Use the pumping lemma to prove that L = {w ∈ {a,b}* | nₐ(w) = n_b(w)} is not regular.',
+    why: PL('a<sup>p</sup>b<sup>p</sup>', 'p a\'s and p b\'s', '2p', ONLYA('a<sup>p−(k+l)</sup>b<sup>p</sup>'), 'if we pump down, xy<sup>0</sup>z = (a<sup>k</sup>)(a<sup>p−(k+l)</sup>b<sup>p</sup>) = a<sup>p−l</sup>b<sup>p</sup>.', 'as p − l &lt; p, the numbers of a\'s and b\'s are not equal') },
+  { id: 'as3-3', n: 3, lvl: 'Medium', name: '#3 L = {aⁿbᵐ | 0 ≤ n < m}', q: 'Use the pumping lemma to prove that L = {aⁿbᵐ | 0 ≤ n < m} is not regular.',
+    why: PL('a<sup>p</sup>b<sup>p+1</sup>', 'since p &lt; p + 1', '2p + 1', ONLYA('a<sup>p−(k+l)</sup>b<sup>p+1</sup>'), 'if we pump up, xy<sup>2</sup>z = (a<sup>k</sup>)(a<sup>2l</sup>)(a<sup>p−(k+l)</sup>b<sup>p+1</sup>) = a<sup>p+l</sup>b<sup>p+1</sup>.', 'as l ≥ 1, |a<sup>p+l</sup>| ≥ |b<sup>p+1</sup>|, so n &lt; m is violated') },
+  { id: 'as3-6', n: 6, lvl: 'Medium', name: '#6 L = {aⁿbᵐcⁿ | n, m ≥ 0}', q: 'Use the pumping lemma to prove that L = {aⁿbᵐcⁿ | n, m ≥ 0} is not regular.',
+    why: PL('a<sup>p</sup>bc<sup>p</sup>', 'n = p, m = 1', '2p + 1', ONLYA('a<sup>p−(k+l)</sup>bc<sup>p</sup>'), 'if we pump down, xy<sup>0</sup>z = (a<sup>k</sup>)(a<sup>p−(k+l)</sup>bc<sup>p</sup>) = a<sup>p−l</sup>bc<sup>p</sup>.', 'as |a<sup>p−l</sup>| &lt; |c<sup>p</sup>|') },
+  { id: 'as3-5', n: 5, lvl: 'Hard', name: '#5 L = {a^(n²) | n ≥ 0}', q: 'Use the pumping lemma to prove that L = {a<sup>n²</sup> | n ≥ 0} is not regular.',
+    why: PL('a<sup>p²</sup>', 'n = p', 'p²', 'Here every symbol is an a, so a general expression for the string would be s = xyz = (a<sup>k</sup>)(a<sup>l</sup>)(a<sup>p²−(k+l)</sup>), |y| = l &gt; 0, |xy| = k + l ≤ p, so 1 ≤ l ≤ p.', 'if we pump up, xy<sup>2</sup>z = a<sup>p²+l</sup>, and p² &lt; p² + l ≤ p² + p &lt; p² + 2p + 1 = (p + 1)².', 'p² + l lies strictly between the two consecutive squares p² and (p + 1)², so it is not a perfect square') },
+  { id: 'as3-11', n: 11, lvl: 'Hard', name: '#11 L = {aᵖ | p is a prime number}', q: 'Use the pumping lemma to prove that L = {a<sup>q</sup> | q is a prime number} is not regular.',
+    why: PL('a<sup>m</sup>, where m is a prime number with m ≥ p + 2', 'm is prime', 'm', 'Every symbol is an a, so s = xyz = (a<sup>k</sup>)(a<sup>l</sup>)(a<sup>m−(k+l)</sup>), |y| = l &gt; 0, |xy| = k + l ≤ p, so 1 ≤ l ≤ p ≤ m − 2.', 'if we pump i = m − l times, |xy<sup>m−l</sup>z| = (m − l) + (m − l)·l = (m − l)(1 + l).', 'm − l ≥ 2 and 1 + l ≥ 2, so (m − l)(1 + l) is a product of two numbers greater than 1 and is not prime') }
+];
+const ELIM = (steps, R) => `<p>First, add a new initial state s with s —ε→ q0, and a new final state f with an ε-arrow from every accept state to f. Then delete the states one by one:</p><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol><p>The equivalent regular expression is:</p><p class="mono"><b>${R}</b></p>`;
+const ASSIGN3R = [
+  { lvl: 'Easy', base: 'r-a3-4', name: '#DFA4 → regular expression', why: ELIM(['Delete q0: s —a→ q1 and s —b→ q3.', 'Delete q1 (loop a): s —aa*b→ q2, and q2 —aa*b→ q2. Merging with the loop b on q2, q2 now loops on b ∪ aa*b.', 'Delete q2: s —aa*b(b ∪ aa*b)*→ f.', 'In the same way delete q3 and q4: s —bb*a(a ∪ bb*a)*→ f.'], 'R = aa*b(b ∪ aa*b)* ∪ bb*a(a ∪ bb*a)* = a(a ∪ b)*b ∪ b(a ∪ b)*a') },
+  { lvl: 'Medium', base: 'r-a3-2', name: '#DFA2 → regular expression', why: ELIM(['Delete q5: it is a trap state (no path to f).', 'Delete q3: q0 gets the loop 00, and q0 —01→ q4.', 'Delete q4: q0 —010→ q2 and q0 —01→ f.', 'Delete q1: q0 —10→ q2 and q0 —1→ f. Merge: q0 —(10 ∪ 010)→ q2 and q0 —(1 ∪ 01)→ f.', 'Delete q2 (loop 0): q0 —(10 ∪ 010)0*→ f. Merge with q0 —(1 ∪ 01)→ f: q0 —(1 ∪ 01)0*→ f.', 'Delete q0 (loop 00): s —(00)*(1 ∪ 01)0*→ f.'], 'R = (00)*(1 ∪ 01)0*') },
+  { lvl: 'Hard', base: 'r-a3-3', name: '#DFA3 → regular expression', why: ELIM(['Delete q0: s —0→ q1 and s —1→ q2.', 'Delete q3 (loop 0): q1 —00*1→ q2 and q1 —00*→ f. Merging with q1 —1→ q2: q1 —0*1→ q2.', 'Delete q4 (loop 1): q2 —11*0→ q1 and q2 —11*→ f. Merging with q2 —0→ q1: q2 —1*0→ q1.', 'Delete q1: s —00*1 ∪ 1 = 0*1→ q2, s —000*→ f, q2 —1*00*1→ q2 (loop), q2 —1*000*→ f; merged with q2 —11*→ f: q2 —(11* ∪ 1*000*)→ f.', 'Delete q2: s —0*1(1*00*1)*(11* ∪ 1*000*)→ f.'], 'R = 000* ∪ 0*1(1*00*1)*(11* ∪ 1*000*) = (0 ∪ 1)*(00 ∪ 11)') },
+  { lvl: 'Hard', base: 'r-a3-1', name: '#DFA1 → regular expression', why: '<p>Reading the DFA: from q0, the input 01 reaches the accept region {q4, q6, q7}, which no input can leave, so every string 01(0 ∪ 1)* is accepted. Every other path stays in {q1, q3, q5} (or passes q2 then q3), where q5 is reached exactly when the last two symbols are 01. Deleting q4, q6, q7 (an accepting trap with loop 0 ∪ 1), then q2, q1, q3, q5 in this order gives:</p><p class="mono"><b>R = 01(0 ∪ 1)* ∪ (0 ∪ 1)(0 ∪ 1)*01</b></p>' },
+  { lvl: 'Hard', base: 'r-a3-5', name: '#DFA5 → regular expression', why: '<p>Reading the DFA: q1, q2, q3, q4 mean that the longest suffix read so far that is a prefix of abba is a, ab, abb, abba. q4 is the only accept state, so the DFA accepts exactly the strings that end with abba. Deleting q1, q2, q3 and then q0 gives:</p><p class="mono"><b>R = (a ∪ b)*abba</b></p>' }
+];
+function ProofCard(host, t) {
+  const card = h('details', { class: 'tcard' }); card.append(h('summary', {}, h('span', { class: 'tkind' }, 'Proof'), h('span', {}, t.name))); host.append(card);
+  let built = false; card.addEventListener('toggle', () => { if (!card.open || built) return; built = true;
+    const k = 'lab-' + t.id; const ta = h('textarea', { class: 'ta', rows: 9, 'aria-label': 'your proof', placeholder: 'Write your proof here (or on paper).' }); ta.value = store.get(k, ''); ta.oninput = () => store.set(k, ta.value);
+    const sample = h('div', { class: 'sheet', hidden: true }, h('div', { class: 'sheet-h' }, 'Model answer'), h('div', { html: t.why }));
+    const b = h('button', { class: 'btn ghost', type: 'button' }, 'I tried. Show the model answer'); b.onclick = () => { sample.hidden = !sample.hidden; b.textContent = sample.hidden ? 'I tried. Show the model answer' : 'Hide the model answer'; };
+    card.append(h('div', { class: 'qpaper', html: `<div class="qtext">${t.q}</div>` }), ta, h('div', { class: 'ctl' }, b), sample); });
+}
+function AssignSet(host, title, note, groups) {
+  const box = h('div', { class: 'widget solve' }); box.append(h('div', { class: 'w-title' }, title), h('p', { class: 'small muted', html: note }));
+  groups.forEach(([lvl, items]) => { box.append(h('div', { class: 'sub' }, lvl)); items.forEach(t => t.kind === 'proof' ? ProofCard(box, t) : TaskCard(box, t, '#assign')); });
+  host.append(box);
+}
+const byLvl = (arr, order) => order.map(l => [l, arr.filter(t => t.lvl === l)]).filter(g => g[1].length);
+const cnt2 = (w, c) => w.split(c).length - 1;
+Object.assign(W, {
+  'assign-1': el => AssignSet(el, 'Assignment 1 · DFAs (with formal definition)', 'For each language: construct a DFA, give its formal definition and draw it. Press <b>Check</b> to test your DFA on hundreds of strings, then open the model answer.', byLvl(ASSIGN1, ['Easy', 'Medium', 'Hard'])),
+  'assign-2': el => AssignSet(el, 'Assignment 2 · NFA → formal definition → DFA (subset construction)', 'One question from each level, two steps each: the NFA (with its formal definition), then the DFA from the subset construction (with its table and formal definition).', byLvl(ASSIGN2, ['Level 1', 'Level 2', 'Level 3'])),
+  'assign-3a': el => AssignSet(el, 'Assignment 3 · Part 1: pumping lemma proofs', 'Each model answer follows the course\'s model-answer format, step by step.', byLvl(ASSIGN3P.map(t => ({ ...t, kind: 'proof' })), ['Easy', 'Medium', 'Hard'])),
+  'assign-3b': el => AssignSet(el, 'Assignment 3 · Part 2: DFA → regular expression (state elimination)', 'Convert the DFA in the figure, then press <b>Check</b>. The model answer lists the order of elimination and the new arrows after each step.', byLvl(ASSIGN3R.map(r => ({ ...LAB.find(x => x.id === r.base), name: r.name, lvl: r.lvl, why: r.why, sample: ({ 'r-a3-1': '01(0∪1)* ∪ (0∪1)(0∪1)*01', 'r-a3-2': '(00)*(1∪01)0*', 'r-a3-3': '(0∪1)*(00∪11)', 'r-a3-4': 'a(a∪b)*b ∪ b(a∪b)*a', 'r-a3-5': '(a∪b)*abba' })[r.base], graded: 0 })), ['Easy', 'Medium', 'Hard']))
+});
+addSection('assign', 'Assignments 1–3', `<div class="ch-head"><div class="eyebrow">Practice · the course assignments</div><h1>Assignments 1–3 with model answers</h1><p class="lead">Questions picked from every assignment, from the easiest to the hardest. Each one has a model answer written in the same format as the official exam model answers: formal definition, transition table, subset-construction table, pumping-lemma proof, state elimination.</p></div><div data-w="assign-1"></div><div data-w="assign-2"></div><div data-w="assign-3a"></div><div data-w="assign-3b"></div>`, 'exam');
+
+/* ---------- past exam questions (midterms + finals) under each lecture ---------- */
+function PastQ(host, lecs, title) {
+  const box = h('div', { class: 'widget solve' }); host.append(box);
+  const list = [];
+  PAPERS.filter(p => /^(mt|fe)\d/.test(p.id)).forEach(p => p.qs.forEach((q, qi) => { if ((q.L || []).some(l => lecs.includes(l)) && q.type !== 'tf') list.push([p, q, qi]); }));
+  box.append(h('div', { class: 'w-title' }, title || `Past exam questions on this lecture (${list.length})`), h('p', { class: 'small muted' }, 'Every midterm and final question that tests this lecture, exactly as printed. Your answers and marks are shared with the full paper in the Exam room. The official model answer is under each one.'));
+  list.forEach(([p, q, qi]) => {
+    const card = h('details', { class: 'tcard' }); card.append(h('summary', {}, h('span', { class: 'tkind' }, p.id.startsWith('fe') ? 'Final' : 'Mid'), h('span', {}, `${p.title} · ${q.n} · ${q.title || (q.q || '').replace(/<[^>]+>/g, '').slice(0, 60) + ((q.q || '').length > 60 ? '…' : '')}`))); box.append(card);
+    let built = false; card.addEventListener('toggle', () => { if (!card.open || built) return; built = true;
+      card.append(h('div', { class: 'qpaper', html: `<div class="qtext">${q.q || ''}</div>` })); const f = figEl(q); if (f) card.append(f);
+      const parts = q.parts || [q]; parts.forEach((part, pi) => { if (q.parts) card.append(h('div', { class: 'sub', html: part.q || '' })); renderPart(card, q, part, p.id, `q${qi}p${pi}`); }); });
+  });
+}
+[[1, [1, 2]], [3, [3, 4]], [5, [5]], [6, [6]], [7, [7]], [8, [8]], [9, [9]], [10, [10]], [11, [11]], [12, [12]]].forEach(([n, ls]) => { W['pastq-l' + n] = el => PastQ(el, ls); });
+W['pastq-later'] = el => PastQ(el, [0], 'Final-exam questions after Lecture 12 (decidability and complexity)');
+addSection('later', 'Decidability (finals only)', `<div class="ch-head"><div class="eyebrow">Finals · after Lecture 12</div><h1>Decidability and complexity</h1><p class="lead">These final-exam questions (parts E and F, and some True/False statements) are on topics after Lecture 12. They are here with their official model answers so nothing from the finals is missing.</p></div><div data-w="pastq-later"></div>`, 'exam');
+
 boot();
 if(/github\.io$/.test(location.hostname))document.querySelectorAll(".backlink").forEach(a=>a.hidden=false);
 
