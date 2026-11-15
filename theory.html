@@ -993,6 +993,10 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <li>Accept = every set that contains an NFA accept state. Draw it.</li>
 </ol></div>
 
+<div class="box recipe"><div class="bt">Write it like the model answers</div>
+<p><b>Answer:</b> The NFA has k states, so the equivalent DFA can have up to 2<sup>k</sup> states, because a set with k elements has 2<sup>k</sup> subsets. We only draw the states that are reachable from the initial state. The initial state of the DFA is Q1 = {q0} (with ε-arrows: E(q0), all states reachable from q0 by ε-arrows). Then, for each new state and each input symbol, we find the set of NFA states we can reach:</p>
+<div class="tblwrap"><table class="tbl"><tr><th>DFA state</th><th>a</th><th>b</th></tr><tr><td class="mono">→ Q1 = {q0}</td><td class="mono">Q2 = {…}</td><td class="mono">…</td></tr><tr><td class="mono">Q2 = {…}</td><td class="mono">…</td><td class="mono">…</td></tr></table></div>
+<p>Q<sub>i</sub>, Q<sub>j</sub> are accept states as they contain the accept state(s) of the NFA. ∅ (if it appears) is a trap state that loops on every symbol. Then draw the DFA and, if asked, give its formal definition.</p></div>
 <h3>Tutorial 3, first exercise</h3>
 <div data-w="subset-t3b"></div>
 <p class="small muted">The tutorial names the DFA states S1, S2, …; here they are named by their subsets. S1 = {q1}, S2 = {q2}, S3 = {q3}, S4 = ∅.</p>
@@ -1093,6 +1097,10 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <li>r<sub>1</sub> = label q<sub>i</sub>→x, r<sub>2</sub> = loop on x (skip the star part if x has no loop), r<sub>3</sub> = label x→q<sub>j</sub>, r<sub>4</sub> = the old direct arrow q<sub>i</sub>→q<sub>j</sub> (skip "∪ r<sub>4</sub>" if there was none).</li>
 <li>Delete x. Repeat until only S → F is left. Its label is the answer.</li>
 </ol></div>
+<div class="box recipe"><div class="bt">Write it like the model answers</div>
+<p><b>Answer:</b> First, add a new initial state s with an ε-arrow to the old initial state, and a new final state f with ε-arrows from all the old accept states. Then delete the states one by one:</p>
+<ol><li>Delete q<sub>x</sub>: the new arrows are q<sub>i</sub> —r<sub>1</sub>(r<sub>2</sub>)*r<sub>3</sub> ∪ r<sub>4</sub>→ q<sub>j</sub> (write each new arrow).</li><li>Delete q<sub>y</sub>: …</li><li>… until only s and f are left.</li></ol>
+<p>The label on the arrow s → f is the equivalent regular expression: <span class="mono">R = …</span></p></div>
 <div class="wl-list">
 <div class="wl"><div class="m">q<sub>i</sub> —r<sub>1</sub>→ x ⟲r<sub>2</sub> —r<sub>3</sub>→ q<sub>j</sub> becomes q<sub>i</sub> —r<sub>1</sub>r<sub>2</sub>*r<sub>3</sub> ∪ r<sub>4</sub>→ q<sub>j</sub></div><div class="n">Every old path through x was: enter with r1, go around the loop any number of times (r2*), leave with r3. Or skip x completely with r4. The new label lists both ways.</div></div>
 </div>
@@ -2032,7 +2040,9 @@ function Quiz(host, items, title) {
         $$('.opt', row)[correct].classList.add('right');
         fb.hidden = false;
         fb.className = 'fb ' + (ok ? 'ok' : 'no');
-        fb.innerHTML = `<b>${ok ? 'Correct.' : 'Not quite.'}</b> ${it.why || ''}`;
+        const w0 = String(it.why || '').trim(), ansTxt = it.tf ? (it.a ? 'True.' : 'False.') : String(opts[correct]).replace(/<[^>]+>/g, '') + '.';
+        const body = it.tf && !it.a && w0 && !/^Correction/i.test(w0) ? 'Correction: ' + w0 : w0;
+        fb.innerHTML = `<b>${ok ? 'Correct.' : 'Not quite.'}</b> <b>Answer:</b> ${ansTxt} ${body}`;
         upd();
       };
       row.append(b);
@@ -3081,7 +3091,7 @@ function TaskCard(host, t, href) {
         const box = h('div', { class: 'sheet' }, h('div', { class: 'sheet-h' }, 'Model answer (other correct answers exist)'));
         if (sp.states) { Diagram(box, sp); box.append(h('button', { class: 'btn', type: 'button', onclick: () => api.load(sp) }, 'Copy it into my answer')); }
         else box.append(h('pre', { class: 'mono pre' }, sp), api && api.set ? h('button', { class: 'btn', type: 'button', onclick: () => api.set(sp) }, 'Put it in my box') : null);
-        if (t.why) box.append(h('div', { class: 'wl-list', html: t.why }));
+        const of = officialFormat(t); if (of) box.append(h('div', { class: 'wl-list offans', html: of }));
         sample.append(box);
       };
       sample.append(b);
@@ -3168,6 +3178,71 @@ function Notebook(host) {
     const ul = h('ul'); others.forEach(x => ul.append(h('li', {}, h('a', { href: x.href }, x.label), ' ', h('button', { class: 'chip', type: 'button', onclick: () => { store.set('mistakes', store.get('mistakes', []).filter(y => y.key !== x.key)); Notebook(host); } }, 'I fixed it'))));
     host.append(ul);
   }
+}
+
+/* ---------- model answers written in the official answer-key format ---------- */
+function officialFormat(t) {
+  let S0 = t.sample;
+  if (S0 && typeof S0 === 'object' && S0.states) { const st = S0.states, L = [];
+    L.push('start: ' + (st.find(x => x.start) || st[0]).id); L.push('accept: ' + st.filter(x => x.accept).map(x => x.id).join(' '));
+    (S0.edges || []).forEach(e => String(e.label).split('\n').forEach(lb => L.push(t.kind === 'pda' ? `${e.from} ${e.to} ${lb.trim()}` : `${e.from} ${lb.replace(/\s+/g, '')} ${e.to}`)));
+    S0 = L.join('\n'); }
+  const S = String(S0 || ''), esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const set = a => '{' + a.join(', ') + '}';
+  const ans = t.why ? (/^\s*(<p>)?\s*Answer/i.test(t.why) ? t.why : '<p><b>Answer:</b> ' + t.why.replace(/^<p>/, '') + (t.why.startsWith('<p>') ? '' : '</p>')) : '';
+  if (/Formal definition|class="tbl"|Rule<\/th>/.test(t.why || '')) return t.why;
+  if (t.kind === 'dfa' || t.kind === 'nfa') {
+    let start = null, acc = []; const st = [], add = q => { if (!st.includes(q)) st.push(q); }, d = {};
+    S.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { let m;
+      if ((m = l.match(/^start\s*:\s*(\S+)/))) { start = m[1]; add(start); return; }
+      if ((m = l.match(/^accept\w*\s*:\s*(.*)$/))) { acc = m[1].split(/[\s,]+/).filter(Boolean); acc.forEach(add); return; }
+      const p = l.split(/\s+/); if (p.length !== 3) return; add(p[0]); add(p[2]);
+      p[1].split(',').forEach(c => { c = /^(e|eps|ε)$/i.test(c) ? 'ε' : c; ((d[p[0]] = d[p[0]] || {})[c] = d[p[0]][c] || []).push(p[2]); }); });
+    st.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); if (start) { st.splice(st.indexOf(start), 1); st.unshift(start); }
+    const cols = [...(t.alpha || [])]; if (t.kind === 'nfa' && st.some(q => d[q] && d[q]['ε'])) cols.push('ε');
+    const cell = (q, c) => { const r = (d[q] || {})[c] || []; return t.kind === 'dfa' ? (r[0] || '—') : (r.length ? set(r) : '∅'); };
+    const tbl = `<div class="tblwrap"><table class="tbl"><tr><th>State\\Input</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${st.map(q => `<tr><td class="mono">${q === start ? '→ ' : ''}${q}${acc.includes(q) ? ' (accept)' : ''}</td>${cols.map(c => `<td class="mono">${cell(q, c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    return ans + `<div class="wl"><b>Formal definition: ${t.kind === 'dfa' ? 'M' : 'N'} = (Q, Σ, δ, ${start}, F)</b></div><ul class="offl"><li>the states, Q = ${set(st)}</li><li>the alphabet, Σ = ${set(t.alpha || [])}</li><li>the start state, ${start}</li><li>the accept states, F = ${set(acc)}</li><li>the transition function δ:</li></ul>` + tbl;
+  }
+  if (t.kind === 'pda') {
+    let start = null, acc = []; const st = [], add = q => { if (!st.includes(q)) st.push(q); }, rows = [], G = new Set();
+    S.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { let m;
+      if ((m = l.match(/^start\s*:\s*(\S+)/))) { start = m[1]; add(start); return; }
+      if ((m = l.match(/^accept\w*\s*:\s*(.*)$/))) { acc = m[1].split(/[\s,]+/).filter(Boolean); acc.forEach(add); return; }
+      const p = l.split(/\s+/); if (p.length < 3) return; add(p[0]); add(p[1]);
+      const lab = p.slice(2).join(' '), mm = lab.match(/^([^,]*),([^→]*)→(.*)$/); if (!mm) return;
+      [mm[2], mm[3]].forEach(x => [...x].forEach(c => { if (c !== 'ε' && c.trim()) G.add(c); }));
+      rows.push([p[0], mm[1] || 'ε', mm[2] || 'ε', p[1], mm[3] || 'ε']); });
+    st.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); if (start) { st.splice(st.indexOf(start), 1); st.unshift(start); }
+    const tbl = `<div class="tblwrap"><table class="tbl"><tr><th>δ(state, input, pop)</th><th>= (new state, push)</th></tr>${rows.map(r => `<tr><td class="mono">δ(${r[0]}, ${r[1]}, ${r[2]})</td><td class="mono">(${r[3]}, ${esc(r[4])})</td></tr>`).join('')}</table></div>`;
+    return ans + `<div class="wl"><b>Formal definition: M = (Q, Σ, Γ, δ, ${start}, F)</b></div><ul class="offl"><li>the states, Q = ${set(st)}</li><li>the input alphabet, Σ = ${set(t.alpha || [])}</li><li>the stack alphabet, Γ = ${set([...G])}</li><li>the start state, ${start}</li><li>the accept states, F = ${set(acc)}</li><li>the transition function δ (all other transitions go to ∅):</li></ul>` + tbl;
+  }
+  if (t.kind === 'cfg') {
+    const rules = []; S.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { const m = l.match(/^(\S+)\s*(?:→|->)\s*(.*)$/); if (m) m[2].split('|').map(x => x.trim()).forEach(r => rules.push([m[1], r || 'ε'])); });
+    if (!rules.length) return ans;
+    const V = [...new Set(rules.map(r => r[0]))], isV = c => V.includes(c);
+    const explain = ([A, r]) => {
+      if (r === 'ε') return `${A} can generate the empty string; this ends the recursion.`;
+      const syms = [...r], vi = syms.findIndex(isV), vars = syms.filter(isV);
+      if (!vars.length) return `${A} generates the string ${r} and stops.`;
+      if (vars.length === 1) { const L = syms.slice(0, vi).join(''), R = syms.slice(vi + 1).join(''), B = syms[vi];
+        if (B === A) return L && R ? `Each use adds ${L} on the left and ${R} on the right, so they are generated in matching numbers.` : L ? `Adds ${L} to the left; repeating it gives any number of ${L}'s.` : `Adds ${R} to the right; repeating it gives any number of ${R}'s.`;
+        return (L || R) ? `Generates ${L ? L + ' on the left' : ''}${L && R ? ' and ' : ''}${R ? R + ' on the right' : ''}, then continues with ${B}.` : `Switches from ${A} to ${B}.`; }
+      return `${A} is split into ${r}: each variable generates its own part of the string, in this order.`;
+    };
+    const tbl = `<div class="tblwrap"><table class="tbl"><tr><th>Rule</th><th>Explanation</th></tr>${rules.map(r => `<tr><td class="mono">${r[0]} → ${r[1]}</td><td>${explain(r)}</td></tr>`).join('')}</table></div>`;
+    return ans + `<div class="wl"><b>G = (V, Σ, R, ${V[0]})</b></div><ul class="offl"><li>the variables, V = ${set(V)}</li><li>the terminals, Σ = ${set(t.alpha || [])}</li><li>the start variable, ${V[0]}</li><li>the rules R:</li></ul>` + tbl;
+  }
+  if (t.kind === 'tm') {
+    const rows = [], st = [], add = q => { if (q && !st.includes(q)) st.push(q); }, G = new Set();
+    S.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { const m = l.match(/^(\S+)\s+(\S+)\s*(?:→|->)\s*(\S+)\s+(\S+)\s+([LRS])$/); if (!m) return; add(m[1]); add(m[3]); G.add(m[2]); G.add(m[4]); rows.push(m); });
+    if (!rows.length) return t.why || '';
+    const acc = st.filter(q => /acc/i.test(q)), rej = st.filter(q => /rej/i.test(q)), sig = t.alpha || [], gam = [...new Set([...sig, ...G].map(x => x === '_' ? '␣' : x))];
+    const tbl = `<div class="tblwrap"><table class="tbl"><tr><th>δ(state, read)</th><th>= (new state, write, move)</th></tr>${rows.map(m => `<tr><td class="mono">δ(${m[1]}, ${m[2] === '_' ? '␣' : m[2]})</td><td class="mono">(${m[3]}, ${m[4] === '_' ? '␣' : m[4]}, ${m[5]})</td></tr>`).join('')}</table></div>`;
+    return ans + `<div class="wl"><b>Formal definition: M = (Q, Σ, Γ, δ, ${st[0]}, ${acc[0] || 'q_accept'}, ${rej[0] || 'q_reject'})</b></div><ul class="offl"><li>the states, Q = ${set(rej.length ? st : [...st, 'q_reject'])}</li><li>the input alphabet, Σ = ${set(sig)}</li><li>the tape alphabet, Γ = ${set(gam)} (␣ is the blank)</li><li>the start state, ${st[0]}; the accept state, ${acc[0] || 'q_accept'}; the reject state, ${rej[0] || 'q_reject'}</li><li>the transition function δ (every missing transition goes to the reject state):</li></ul>` + tbl;
+  }
+  if (t.kind === 'regex') return `<p><b>Answer:</b> <span class="mono">R = ${esc(S)}</span></p>` + (t.why ? `<p>${t.why.replace(/^<p>|<\/p>$/g, '')}</p>` : '');
+  return t.why || '';
 }
 /* ================= DATA ================= */
 const ST = (id, x, y, o = {}) => ({ id, x, y, ...o });
@@ -3583,7 +3658,12 @@ function boot() {
   });
   window.NAVOPEN = id => navGroups.forEach(d => { d.open = !!d.querySelector(`a[data-id="${id}"]`); });
   let mode = store.get('mode', 'learn');
-  const fillSel = () => { sel.innerHTML = ''; chapters.filter(c => modeOf(c) === 'both' || modeOf(c) === mode).forEach(c => sel.append(h('option', { value: c.id }, `${labelOf(c)} · ${c.dataset.title}`))); };
+  const fillSel = () => { sel.innerHTML = '';
+    GROUPS.forEach(([t, ids]) => { const secs = ids.map(i => chapters.find(c => c.id === i)).filter(c => c && (modeOf(c) === 'both' || modeOf(c) === mode)); if (!secs.length) return;
+      const opt = c => h('option', { value: c.id }, /^L/.test(labelOf(c)) && t !== 'Midterms' && t !== 'Finals' ? `${labelOf(c)} · ${c.dataset.title}` : c.dataset.title);
+      if (t === 'Begin') { secs.forEach(c => sel.append(opt(c))); return; }
+      const g = h('optgroup', { label: t }); secs.forEach(c => g.append(opt(c))); sel.append(g); });
+    sel.value = (location.hash || '#start').slice(1); };
   const swb = [];
   const setMode = (m, go) => { mode = m; store.set('mode', m); $$('#nav [data-mode]').forEach(a => a.hidden = !(a.dataset.mode === 'both' || a.dataset.mode === m)); swb.forEach(b => b.classList.toggle('on', b.dataset.m === m)); fillSel(); if (go) location.hash = m === 'learn' ? '#s-t01' : '#l1'; };
   const mkSw = () => { const w = h('div', { class: 'modesw', role: 'tablist' }); [['learn', '📖 Explanation'], ['practice', '✍️ Questions']].forEach(([m, t]) => { const b = h('button', { type: 'button', 'data-m': m }, t); b.onclick = () => setMode(m, true); swb.push(b); w.append(b); }); return w; };
