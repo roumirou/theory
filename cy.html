@@ -339,6 +339,19 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 .rail .nav .ln{color:#E4BFCA}
 .rail .nav .ck{color:var(--ngu-green)} .rail .nav a.cur .ck{color:#1C2A1A}
 .rail .nav .grp{color:var(--ngu-cream);letter-spacing:.3em}
+.qtabwrap{margin-top:28px;border-top:2px solid var(--line,#e5d9dc);padding-top:14px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:6px 0}
+@media(max-width:600px){.qtabs button{padding:7px 11px;font-size:13px}}
+.qtabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.qtabs button.on{background:var(--ngu,#7a0c2e);border-color:var(--ngu,#7a0c2e);color:#fff}
+.nav details.navg{margin:2px 0}
+.nav details.navg>summary.grp{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;margin:4px 0 0;border-radius:8px;user-select:none}
+.nav details.navg>summary.grp::-webkit-details-marker{display:none}
+.nav details.navg>summary.grp::before{content:'▸';font-size:11px;transition:transform .15s}
+.nav details.navg[open]>summary.grp::before{transform:rotate(90deg)}
+.nav details.navg>summary.grp:hover{background:rgba(255,255,255,.08)}
+.nav details.navg>summary .gn{margin-left:auto;font-size:10px;opacity:.6;letter-spacing:0}
+.nav details.navg>a{margin-left:10px}
 @media (max-width:860px){.topbar{background:var(--ngu);border-bottom:3px solid var(--ngu-green)}.topbar .brand{color:#fff}}
 .btn,.chip,.whyb{border-radius:6px}
 .box{border-left:5px solid var(--accent)}
@@ -794,6 +807,21 @@ const shuffle = (a, seed) => { const r = a.slice(); let s = seed || Math.random(
 const GREEK = { 'λ': 'lambda', 'σ': 'sigma', 'η': 'eta', 'α': 'alpha', 'β': 'beta', 'ε': 'epsilon', 'θ': 'theta', 'μ': 'mu' };
 const norm = t => String(t).normalize('NFKD').toLowerCase().replace(/[λσηαβεθμ]/g, c => GREEK[c]).replace(/[^a-z0-9]+/g, '');
 
+
+/* ---------- 🔄 Clear answers (shared by every subject page) ---------- */
+function clearAnswers(items) {
+  const ids = items ? new Set(items.map(x => x.id)) : null;
+  const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  keys.forEach(k => { if (!k.startsWith(SP)) return; const r = k.slice(SP.length); if (/-pen$/.test(r)) return;
+    if (!ids) { if (/^(mistakes|rightcount|prog|clock-)/.test(r) || /-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/.test(r)) localStorage.removeItem(k); return; }
+    const m = r.match(/^(.*?)-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/); if (m && ids.has(m[1])) localStorage.removeItem(k); });
+  if (ids) { const p = store.get('prog', {}); ids.forEach(i => delete p[i]); store.set('prog', p);
+    store.set('mistakes', store.get('mistakes', []).filter(x => !ids.has(x))); const rc = store.get('rightcount', {}); ids.forEach(i => delete rc[i]); store.set('rightcount', rc); }
+  badge();
+}
+function resetBtn(items, label, after) { const b = h('button', { class: 'btn ghost resetb', type: 'button' }, label || '🔄 Clear my answers and solve again');
+  b.onclick = () => { if (!confirm(items ? 'Clear your saved answers for these questions? Your score and progress for them are cleared too, so you can solve them again from zero.' : 'Clear ALL your saved answers on this whole page?')) return; clearAnswers(items); if (after) after(); else location.reload(); }; return b; }
+
 /* ---------- item constructors (used by os_data.js) ---------- */
 const M = (q, opts, a, why, extra) => Object.assign({ t: 'mc', q, opts, a, why }, extra || {});
 const MS = (q, opts, a, why, extra) => Object.assign({ t: 'ms', q, opts, a, why }, extra || {});
@@ -1179,6 +1207,11 @@ function bootOS() {
   PAPERS.forEach(p => p.qs.forEach((q, qi) => q.items.forEach((it, i) => it.id = it.id || `${p.id}-${qi}-${i}`)));
   const REG0 = {};
   const REG = REG0; [...Object.values(LECT).flatMap(L => L.items), ...ALLX, ...PAPERS.flatMap(p => p.qs.flatMap(q => q.items))].forEach(it => REG[it.id] = it);
+  // mix the options once per question (same order every visit, so saved answers stay valid)
+  Object.values(REG).forEach(it => { if (!it || !['mc', 'ms'].includes(it.t) || it._sh || !it.opts || it.opts.some(o => /all of the above|none of the above|both a and b|a and b/i.test(o))) return;
+    const seed = String(it.id).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0x7fffffff, 17) || 1;
+    const perm = shuffle(it.opts.map((_, i) => i), seed); it.opts = perm.map(i => it.opts[i]);
+    it.a = it.t === 'ms' ? it.a.map(x => perm.indexOf(x)).sort((x, y) => x - y) : perm.indexOf(it.a); it._sh = 1; });
   // one-time clean-up: written questions were wrongly added to the notebook while ticking (bug fixed)
   if (!store.get('fix-written-1', false)) { const m0 = store.get('mistakes', []); const m1 = m0.filter(x => !REG[x] || !['write', 'diff'].includes(REG[x].t)); if (m1.length !== m0.length) store.set('mistakes', m1); store.set('fix-written-1', true); }
 
@@ -1219,7 +1252,7 @@ function bootOS() {
       Object.entries(LECT).forEach(([k, L]) => row('#' + k, L.ln, L.name, L.items));
       row('#all', 'Mix', 'Mixed review', ALLX);
       PAPERS.forEach(P => row('#' + P.id, P.ln, P.title, P.qs.flatMap(q => q.items)));
-      sec.append(h('h2', {}, 'Your progress'), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
+      sec.append(h('h2', {}, 'Your progress'), h('div', { class: 'ctl' }, resetBtn(null, '🔄 Clear ALL my answers (start the whole page again)')), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
       sec.append(h('h2', {}, 'How to use it'), h('ol', {}, h('li', { html: 'Do the lectures in order. Each lecture page has <b>all question types</b> on that lecture. Choices and blanks are marked as soon as you answer.' }), h('li', { html: 'For written questions, write first (on the page, on paper, or with the pencil), then open the model answer and tick the points you wrote.' }), h('li', { html: 'Then do the <b>Mixed review</b>, <b>All definitions</b> and <b>All differences</b>: they put the six lectures together.' }), h('li', { html: 'Before the midterm, take <b>Quiz A, B and C</b> with the clock (each has different questions), then the <b>Mock Midterm</b> 2–3 days before the exam. Use the ✎ pencil button to write answers by hand, like in the exam.' }), h('li', { html: 'Anything you get wrong goes to the <b>Mistakes notebook</b>. It leaves after you get it right twice.' })));
       sec.append(h('div', { class: 'box' }, h('div', { class: 'bt' }, 'Typing tips'), h('p', { class: 'small', html: 'Blanks accept the usual spellings (e.g. "ROM" or "EPROM"). Capital letters and spaces do not matter.' })));
     } else if (id.startsWith('learn-')) {
@@ -1227,9 +1260,7 @@ function bootOS() {
       LectureText(sec, id.slice(6));
     } else if (L) {
       sec.append(headEl(`Lecture ${L.ln.slice(1)} · CSAI 350 Operating Systems`, L.name, `${L.items.length} questions. Covers: ${L.covers}.`));
-      const bReset = h('button', { class: 'btn ghost', type: 'button' }, 'Clear my answers on this lecture and start again');
-      bReset.onclick = () => { if (!confirm('Clear all your answers on this lecture? (Your progress numbers and Mistakes notebook stay.)')) return; const ids = new Set(L.items.map(x => SP + x.id + '-')); Object.keys(localStorage).filter(k => [...ids].some(p => k.startsWith(p)) && !/-pen$/.test(k)).forEach(k => localStorage.removeItem(k)); render(id); };
-      sec.append(h('div', { class: 'ctl' }, bReset, h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(L.items), h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
       Practice(sec, L.items);
     } else if (id === 'all') {
       sec.append(headEl('All lectures together', 'Mixed review', 'Questions that connect several lectures, then a random shuffle of everything.'));
@@ -1247,6 +1278,7 @@ function bootOS() {
       SchedLab(sec);
     } else if (P) {
       sec.append(headEl('Quiz before the midterm', P.title, P.sub));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(P.qs.flatMap(q => q.items), '🔄 Clear my answers on this paper')));
       Paper(sec, P);
     } else if (id === 'mistakes') {
       sec.append(headEl('Review', 'Mistakes notebook', 'Every question you got wrong, in one place. A question leaves after you answer it right twice.'));
@@ -1317,30 +1349,30 @@ const LAB = s => ({ src: s });
 
 LECT.k1 = { ln: 'L1', name: 'Introduction to Security', covers: 'objectives, who must protect information, today\'s attacks, what is security / information, DIKW hierarchy, knowledge, definitions of security (Wikipedia, Schneier, CNSS), the unplugged-computer quote, everyone is at risk',
 items: [
-  M('Which organizations need to protect their information?', ['Only large private companies', 'Only governments', 'Every organization, public or private, regardless of size', 'Only banks and hospitals'], 2),
-  M('According to the slides, organizations have a responsibility to protect information on behalf of:', ['Only their shareholders', 'All their stakeholders', 'Only their customers', 'Only the government'], 1),
-  M('"If you\'re not part of the solution, you\'re part of the problem" refers to:', ['The lack of enough security professionals, so everyone must help', 'Firewalls', 'Hackers', 'Encryption'], 0),
+  M('Which organizations need to protect their information?', ['Every organization, public or private, regardless of size', 'Every private organization, regardless of size', 'Every public organization and large private companies', 'Every organization that stores financial or medical data'], 0),
+  M('According to the slides, organizations have a responsibility to protect information on behalf of:', ['All their stakeholders', 'All their customers', 'All their shareholders', 'All their employees'], 0),
+  M('"If you\'re not part of the solution, you\'re part of the problem" refers to:', ['The lack of enough security professionals, so everyone must help', 'The lack of enough security budgets, so management must help', 'The lack of enough security tools, so vendors must help', 'The lack of enough security laws, so governments must help'], 0),
   M('According to the AV-TEST Institute, roughly how many new malicious programs and PUA are registered each day?', ['4,500', '45,000', '450,000', '4.5 million'], 2),
   M('PUA stands for:', ['Potentially Unwanted Applications', 'Public User Access', 'Protected User Account', 'Primary Unix Application'], 0),
-  M('Today, compared with the past, a single cyber attack:', ['Goes viral across the Internet', 'Barely registers a blip on the radar screen because attacks are commonplace', 'Never happens', 'Is always reported on TV'], 1),
+  M('Today, compared with the past, a single cyber attack:', ['Barely registers a blip because attacks are commonplace', 'Makes headlines because attacks are rare', 'Is always traced back to its source', 'Is always stopped before it causes damage'], 0),
   M('The correct order of the DIKW hierarchy (Russell Ackoff) is:', ['Data → Information → Knowledge → Wisdom', 'Information → Data → Wisdom → Knowledge', 'Knowledge → Data → Information → Wisdom', 'Wisdom → Knowledge → Information → Data'], 0),
   M('Who first developed the DIKW hierarchy?', ['Bruce Schneier', 'Russell Ackoff', 'Kevin Mitnick', 'Dennis Hughes'], 1),
   M('In the DIKW hierarchy applied to security pros, "gathering logfiles, visual inspections, asking questions, reading listservs and RSS feeds" is:', ['Data', 'Information', 'Knowledge', 'Wisdom'], 0),
   M('"Figuring out what is happening to whom, and where and when it\'s happening" is the step of:', ['Gathering data', 'Turning data into information', 'Applying information to create knowledge', 'Synthesizing knowledge into wisdom'], 1),
-  M('"How is this happening?" corresponds to:', ['Data', 'Information', 'Knowledge (applying information)', 'Wisdom'], 2),
-  M('"What can we do to make sure we\'re safer? What are best practices?" corresponds to:', ['Data', 'Information', 'Knowledge', 'Wisdom (synthesizing knowledge)'], 3),
-  M('The DIKW hierarchy helps to:', ['Encrypt data', 'Define the jobs of security professionals', 'Build firewalls', 'Write malware'], 1),
-  M('Knowledge can be obtained by:', ['Scientific investigation and non-scientific methods', 'Only reading books', 'Only experiments', 'Only intuition'], 0),
+  M('"How is this happening?" corresponds to:', ['Knowledge', 'Information', 'Wisdom', 'Data'], 0),
+  M('"What can we do to make sure we\'re safer? What are best practices?" corresponds to:', ['Wisdom', 'Knowledge', 'Information', 'Data'], 0),
+  M('The DIKW hierarchy helps to:', ['Define the jobs of security professionals', 'Rank the severity of security incidents', 'Classify the types of security attacks', 'Measure the value of security controls'], 0),
+  M('Knowledge can be obtained by:', ['Scientific investigation and non-scientific methods', 'Scientific investigation only', 'Non-scientific methods only', 'Formal education only'], 0),
   MS('Which are non-scientific methods of obtaining knowledge? (choose ALL)', ['Common sense', 'Intuition', 'Deduction', 'Controlled experiments'], [0, 1, 2]),
   MS('According to Wikipedia, "information" is closely related to: (choose ALL)', ['Knowledge', 'Instruction', 'Communication', 'Representation', 'Mental stimulus', 'Electricity'], [0, 1, 2, 3, 4]),
-  M('Wikipedia defines "security" as:', ['Being free from danger', 'Using a firewall', 'Encrypting all data', 'Hiring guards'], 0),
-  M('Wikipedia: "Computer security is the effort to create a secure computing platform, designed so that agents (users or programs) can only perform actions that ___."', ['are fast', 'have been allowed', 'are logged', 'are encrypted'], 1),
-  M('Bruce Schneier: "Security is about preventing adverse consequences from ___."', ['natural disasters', 'the intentional and unwarranted actions of others', 'software bugs only', 'power failures'], 1),
-  M('CNSS defines information security as:', ['The protection of information and its critical elements, including the systems and hardware that use, store and transmit that information', 'Only encrypting files', 'Only network firewalls', 'Physical guards'], 0),
+  M('Wikipedia defines "security" as:', ['Being free from danger', 'Being free from attack', 'Being free from loss', 'Being free from risk'], 0),
+  M('Wikipedia: "Computer security is the effort to create a secure computing platform, designed so that agents (users or programs) can only perform actions that ___."', ['have been allowed', 'are authenticated', 'are logged', 'are encrypted'], 0),
+  M('Bruce Schneier: "Security is about preventing adverse consequences from ___."', ['the intentional and unwarranted actions of others', 'the accidental and unintended actions of others', 'the intentional and unwarranted actions of insiders', 'the natural and technical failures of systems'], 0),
+  M('CNSS defines information security as:', ['The protection of information and its critical elements, including the systems and hardware that use, store and transmit it', 'The protection of information and its critical elements, excluding the systems and hardware that use, store and transmit it', 'The protection of computer systems and hardware, including the information they use, store and transmit', 'The protection of networks and the hardware that transmits information between systems'], 0),
   MS('According to the slides, InfoSec includes: (choose ALL)', ['Information security management', 'Data security', 'Network security', 'Marketing'], [0, 1, 2]),
   M('"The only secure computer is one that\'s unplugged, locked in a safe, and buried 20 feet under the ground in a concrete bunker." This quote is by:', ['Kevin Mitnick', 'Dennis Hughes', 'Bruce Schneier', 'Russell Ackoff'], 1),
-  M('The main message of the "unplugged computer in a bunker" quote is that:', ['Total security is practically impossible for a usable computer', 'Concrete stops hackers', 'Computers should be unplugged', 'Bunkers are cheap'], 0),
-  M('Who is at risk of being attacked and compromised?', ['Only people with old laptops', 'Anyone who uses a computing device or has a device connected to the Internet', 'Only companies', 'Only people using public Wi-Fi'], 1),
+  M('The main message of the "unplugged computer in a bunker" quote is that:', ['Total security is practically impossible for a usable computer', 'Physical security is the strongest form of security', 'Unplugged computers are the only secure computers', 'Security requires isolating computers from networks'], 0),
+  M('Who is at risk of being attacked and compromised?', ['Anyone who uses a computing device or has a device connected to the Internet', 'Anyone who uses a computing device for business or banking', 'Anyone who has a device connected to a public network', 'Anyone who stores sensitive data on a computing device'], 0),
   MS('Which devices are given as examples of Internet-connected devices at risk? (choose ALL)', ['Security camera', 'Doorbell', 'Thermostat', 'Laptop, tablet, smartphone'], [0, 1, 2, 3]),
   MS('Module objectives of Lecture 1 include: (choose ALL)', ['Explain the difficulties in preventing attacks', 'Define cybersecurity and why it is important', 'Identify threat actors and their attributes', 'Explain how to build a comprehensive cybersecurity strategy', 'Write a virus'], [0, 1, 2, 3]),
 ]};
@@ -1348,30 +1380,30 @@ items: [
 LECT.k2 = { ln: 'L2', name: 'Components of InfoSec, NSTISSC, Attacks, Cybersecurity', covers: 'components of InfoSec, the NSTISSC cube (what/where/how), the password and hospital examples, today\'s attacks (healthcare, PoS, aircraft, cars, home routers, e-mail, extortion), target/vulnerability/attack/control, difficulties in preventing and defending, security vs cybersecurity, security vs convenience, defining cybersecurity (CIA, store/process/transmit, products/people/policies)',
 items: [
   MS('In the Components of InfoSec figure, information security includes: (choose ALL)', ['Management of information security', 'Computer & data security', 'Network security', 'Policy (in the middle)', 'Marketing'], [0, 1, 2, 3]),
-  M('In the "temple" figure, what is the base the three pillars stand on?', ['Confidentiality, Integrity, Availability', 'Policy', 'Governance', 'Data security'], 0),
-  M('In the "temple" figure, the three pillars are:', ['Computer security, Data security, Network security', 'C, I, A', 'Policy, Education, Technology', 'Storage, Processing, Transmission'], 0),
-  M('The NSTISSC security model is drawn as a:', ['Triangle', 'Cube (3 × 3 × 3)', 'Pyramid', 'Circle'], 1),
+  M('In the "temple" figure, what is the base the three pillars stand on?', ['Confidentiality, Integrity, Availability', 'Policy, Education, Technology', 'Storage, Processing, Transmission', 'People, Products, Procedures'], 0),
+  M('In the "temple" figure, the three pillars are:', ['Computer security, Data security, Network security', 'Physical security, Data security, Network security', 'Computer security, Personal security, Operations security', 'Information security, Network security, Operations security'], 0),
+  M('The NSTISSC security model is drawn as a:', ['Cube (3 × 3 × 3)', 'Cube (2 × 2 × 2)', 'Pyramid (3 levels)', 'Triangle (3 sides)'], 0),
   M('In the NSTISSC model, the dimension that answers "WHAT must we protect?" is:', ['Confidentiality – Integrity – Availability', 'Storage – Processing – Transmission', 'Policy – Education – Technology', 'People – Products – Procedures'], 0),
   M('In the NSTISSC model, "WHERE is the information?" is answered by:', ['C – I – A', 'Storage – Processing – Transmission', 'Policy – Education – Technology', 'Threat – Vulnerability – Risk'], 1),
   M('In the NSTISSC model, "HOW do we protect it?" is answered by:', ['C – I – A', 'Storage – Processing – Transmission', 'Policy – Education – Technology', 'Hardware – Software – Data'], 2),
-  M('According to the NSTISSC model, every cybersecurity situation can be described as:', ['Security objective + information state + protection mechanism', 'Threat + attack + loss', 'Asset + vulnerability', 'People + products'], 0),
+  M('According to the NSTISSC model, every cybersecurity situation can be described as:', ['Security objective + information state + protection mechanism', 'Security objective + threat agent + protection mechanism', 'Information state + vulnerability + countermeasure', 'Asset + threat + control'], 0),
   M('How many cells does the NSTISSC cube have?', ['9', '12', '27', '64'], 2, '3 × 3 × 3 = 27.'),
   M('A student\'s university password is stolen while being transmitted to the university server. WHAT is at risk?', ['Confidentiality', 'Integrity', 'Availability', 'Accountability'], 0),
   M('Same example (password stolen in transit). WHERE is the information?', ['Storage', 'Processing', 'Transmission', 'Policy'], 2),
-  M('Same example. HOW should it be protected?', ['Policy only', 'Education only', 'Technology → encryption / MFA', 'Storage'], 2),
-  M('A hospital is hit by ransomware: records are encrypted and unavailable and some patient data is stolen. Which properties are affected?', ['Only integrity', 'Confidentiality + Availability (possibly integrity)', 'Only availability', 'None'], 1),
+  M('Same example. HOW should it be protected?', ['Technology → encryption / MFA', 'Policy → password rules', 'Education → awareness training', 'Technology → firewall / antivirus'], 0),
+  M('A hospital is hit by ransomware: records are encrypted and unavailable and some patient data is stolen. Which properties are affected?', ['Confidentiality + Availability (possibly integrity)', 'Confidentiality + Integrity only', 'Availability only', 'Integrity + Availability only'], 0),
   M('In the hospital case, the infection started when an employee clicked a phishing e-mail. Which countermeasure category is "phishing awareness"?', ['Technology', 'Education', 'Policy', 'Storage'], 1),
   M('In the hospital case, "backups, endpoint protection, network segmentation, encryption, access controls" belong to:', ['Technology', 'Education', 'Policy', 'Processing'], 0),
   M('In the hospital case, "backup policy, incident-response policy, access-control policy, data-breach procedures" belong to:', ['Technology', 'Education', 'Policy', 'Transmission'], 2),
-  M('Why can\'t a real incident (like the hospital attack) be placed into only ONE cube cell?', ['Because the cube is too small', 'Because a real incident can cross multiple information states, security services and countermeasure categories', 'Because NSTISSC is outdated', 'Because incidents never involve data'], 1),
+  M('Why can\'t a real incident (like the hospital attack) be placed into only ONE cube cell?', ['Because a real incident can cross multiple information states, security services and countermeasures', 'Because a real incident involves only one information state at a time', 'Because the NSTISSC model does not include countermeasures', 'Because the NSTISSC model only applies to stored information'], 0),
   M('In the attacks game, "GISHINPH" unscrambles to:', ['PHISHING', 'SHIPPING', 'GIGABYTE', 'FINISHING'], 0),
-  M('In the attacks game, "FAM" stands for:', ['Multi-Factor Authentication (MFA)', 'File Access Mode', 'Firewall Access Manager', 'Fast Attack Method'], 0),
-  M('Why are healthcare attacks attractive to attackers?', ['Medical and financial information can be used to steal identities, for billing fraud and to buy drugs for resale', 'Hospitals have no computers', 'Doctors pay ransoms quickly', 'Medical data is public'], 0),
-  M('Malware on point-of-sale (PoS) systems that steals card numbers as the card is swiped is called:', ['Memory-scrapers', 'Worms', 'Logic bombs', 'Keyloggers only'], 0),
+  M('In the attacks game, "FAM" stands for:', ['Multi-Factor Authentication (MFA)', 'Malware Analysis Framework (MAF)', 'File Access Management (FAM)', 'Firewall Access Module (FAM)'], 0),
+  M('Why are healthcare attacks attractive to attackers?', ['Medical and financial information can be used for identity theft, billing fraud and buying drugs for resale', 'Medical devices are easy to hack and hospitals rarely use firewalls', 'Hospitals always pay ransoms quickly to protect patients', 'Medical records are public, so stealing them carries no penalty'], 0),
+  M('Malware on point-of-sale (PoS) systems that steals card numbers as the card is swiped is called:', ['Memory-scrapers', 'Keyloggers', 'Card skimmers', 'Screen scrapers'], 0),
   M('PoS attacks resulted in over ___ records of payment card information stolen in a year.', ['1.02 million', '102 million', '1.02 billion', '10.2 billion'], 2),
-  M('A researcher connected his laptop to an aircraft\'s in-flight entertainment system (IFE). What could he then do?', ['Nothing', 'Access other systems on the plane', 'Only watch movies', 'Turn off the engines from the ground'], 1),
-  M('An e-mail account was compromised and the attacker:', ['Deleted all e-mails only', 'Sent bogus e-mails to the owner\'s contacts asking them to wire money', 'Bought a domain', 'Installed a firewall'], 1),
-  M('A Belgian credit provider had customer information stolen; the attackers then:', ['Returned it', 'Threatened to publish it unless the company paid', 'Sold it to the police', 'Encrypted it for free'], 1),
+  M('A researcher connected his laptop to an aircraft\'s in-flight entertainment system (IFE). What could he then do?', ['Access other systems on the plane', 'Access the passengers\' payment data', 'Access the airline\'s ground network', 'Access the pilots\' communication system'], 0),
+  M('An e-mail account was compromised and the attacker:', ['Sent bogus e-mails to the owner\'s contacts asking them to wire money', 'Sent bogus e-mails to the owner\'s contacts with malware attached', 'Sent bogus e-mails to the owner\'s bank asking to change the password', 'Sent bogus e-mails to the owner asking for a ransom'], 0),
+  M('A Belgian credit provider had customer information stolen; the attackers then:', ['Threatened to publish it unless the company paid', 'Sold it on the dark web to the highest bidder', 'Used it to apply for loans in the customers\' names', 'Published it immediately to damage the company'], 0),
   M('Classify "PoS system", "Home router", "Healthcare database", "Email account":', ['Targets', 'Vulnerabilities', 'Attacks', 'Controls'], 0),
   M('Classify "Weak password", "Outdated firmware", "Poor network segmentation", "Default administrator credentials":', ['Targets', 'Vulnerabilities', 'Attacks', 'Controls'], 1),
   M('Classify "Phishing" and "Malware":', ['Targets', 'Vulnerabilities', 'Attacks', 'Controls'], 2),
@@ -1381,56 +1413,56 @@ items: [
   M('"Attackers from anywhere in the world can send attacks" is the reason:', ['Universally connected devices', 'Increased speed of attacks', 'User confusion', 'Distributed attacks'], 0),
   M('"Attackers can launch attacks against millions of computers within minutes" is:', ['Increased speed of attacks', 'Delays in security updating', 'User confusion', 'Weak security update distribution'], 0),
   M('"Attack tools vary their behavior so the same attack appears differently each time" is:', ['Greater sophistication of attacks', 'Faster detection of weaknesses', 'Distributed attacks', 'User confusion'], 0),
-  M('"Attacks are no longer limited to highly skilled attackers" is:', ['Availability and simplicity of attack tools', 'Universally connected devices', 'Delays in security updating', 'Distributed attacks'], 0),
+  M('"Attacks are no longer limited to highly skilled attackers" is:', ['Availability and simplicity of attack tools', 'Greater sophistication of attacks', 'Faster detection of weaknesses', 'Increased speed of attacks'], 0),
   M('"Attackers can discover security holes in hardware or software more quickly" is:', ['Faster detection of weaknesses', 'Increased speed of attacks', 'User confusion', 'Weak security update distribution'], 0),
   M('"Vendors are overwhelmed trying to keep pace by updating their products against the latest attacks" is:', ['Delays in security updating', 'Weak security update distribution', 'Faster detection of weaknesses', 'Distributed attacks'], 0),
   M('"Many software products lack the means to distribute security updates in a timely fashion" is:', ['Weak security update distribution', 'Delays in security updating', 'User confusion', 'Greater sophistication'], 0),
   M('"Attackers use thousands of computers in an attack against a single computer or network" is:', ['Distributed attacks', 'Universally connected devices', 'Increased speed', 'User confusion'], 0),
   M('"Users are required to make difficult security decisions with little or no instruction" is:', ['User confusion', 'Delays in security updating', 'Distributed attacks', 'Sophistication of attacks'], 0),
-  M('Security vs cybersecurity — scope:', ['Security: physical + digital; Cybersecurity: digital only', 'Security: digital only; Cybersecurity: physical + digital', 'Both are physical only', 'Both are identical'], 0),
-  M('The focus of cybersecurity (vs security) is:', ['People, property, information', 'Data, systems, networks', 'Buildings only', 'Money only'], 1),
-  M('Threats in "security" (general) include:', ['Theft, vandalism, espionage, sabotage', 'Hacking, malware, phishing, DDoS', 'Only viruses', 'Only floods'], 0),
-  M('Protection tools of cybersecurity are:', ['Locks, guards, surveillance, policies', 'Firewalls, encryption, authentication', 'Fences', 'Insurance'], 1),
-  M('The goal of security (general) is ___; the goal of cybersecurity is ___.', ['Digital safety / overall safety', 'Overall safety / digital safety', 'Profit / safety', 'Speed / safety'], 1),
-  M('Security and convenience are:', ['Directly proportional', 'Inversely proportional: as security increases, convenience decreases', 'Unrelated', 'Always equal'], 1),
-  M('Security for a home includes protection from:', ['Burglary and natural forces (storms, etc.)', 'Only hackers', 'Only fire', 'Only taxes'], 0),
-  M('Cybersecurity is described as:', ['A "one and done" event', 'An art of protecting networks and devices; never a "one and done" event', 'Only buying antivirus', 'Only a law'], 1),
-  M('Cybersecurity is the task of securing information that is in:', ['Paper form only', 'Digital form', 'Spoken form', 'Any physical form'], 1),
-  M('The three protections (CIA) that cybersecurity must extend are:', ['Confidentiality, Integrity, Availability', 'Control, Identity, Access', 'Cost, Impact, Assets', 'Code, Internet, Apps'], 0),
+  M('Security vs cybersecurity — scope:', ['Security: physical + digital; Cybersecurity: digital only', 'Security: physical only; Cybersecurity: digital only', 'Security: digital only; Cybersecurity: physical + digital', 'Security: physical only; Cybersecurity: physical + digital'], 0),
+  M('The focus of cybersecurity (vs security) is:', ['Data, systems, networks', 'People, property, information', 'Buildings, equipment, people', 'Policies, procedures, people'], 0),
+  M('Threats in "security" (general) include:', ['Theft, vandalism, espionage, sabotage', 'Hacking, malware, phishing, DDoS', 'Viruses, worms, Trojans, spyware', 'Floods, fires, earthquakes, storms'], 0),
+  M('Protection tools of cybersecurity are:', ['Firewalls, encryption, authentication', 'Locks, guards, surveillance, policies', 'Fences, alarms, cameras, badges', 'Insurance, audits, contracts, training'], 0),
+  M('The goal of security (general) is ___; the goal of cybersecurity is ___.', ['Overall safety / digital safety', 'Digital safety / overall safety', 'Physical safety / data privacy', 'Asset protection / network protection'], 0),
+  M('Security and convenience are:', ['Inversely proportional: more security, less convenience', 'Directly proportional: more security, more convenience', 'Independent: security does not affect convenience', 'Equal: security and convenience always balance'], 0),
+  M('Security for a home includes protection from:', ['Burglary and natural forces (storms, etc.)', 'Burglary and cyber attacks', 'Natural forces and power failures', 'Burglary and vandalism only'], 0),
+  M('Cybersecurity is described as:', ['Never a "one and done" event', 'A "one and done" event once tools are installed', 'A yearly audit of networks and devices', 'A task that ends once policies are written'], 0),
+  M('Cybersecurity is the task of securing information that is in:', ['Digital form', 'Digital or paper form', 'Transmitted form only', 'Stored form only'], 0),
+  M('The three protections (CIA) that cybersecurity must extend are:', ['Confidentiality, Integrity, Availability', 'Confidentiality, Identification, Authorization', 'Control, Integrity, Accountability', 'Confidentiality, Integrity, Authentication'], 0),
   MS('Cybersecurity must protect devices that: (choose ALL)', ['Store information', 'Process information', 'Transmit information', 'Sell information'], [0, 1, 2]),
   MS('Information is protected in three layers: (choose ALL)', ['Products', 'People', 'Policies and procedures', 'Profits'], [0, 1, 2]),
   M('The layer described as "the security around the data, from door locks to network security equipment" is:', ['Products', 'People', 'Policies and procedures', 'Processes'], 0),
   M('The layer described as "those who implement and properly use security products to protect data" is:', ['Products', 'People', 'Policies and procedures', 'Hardware'], 1),
-  M('The layer described as "plans and policies established by an organization to ensure that people correctly use the products" is:', ['Products', 'People', 'Policies and procedures', 'Firewalls'], 2),
+  M('The layer described as "plans and policies established by an organization to ensure that people correctly use the products" is:', ['Policies and procedures', 'Products', 'People', 'Processes'], 0),
 ]};
 LECT.k3 = { ln: 'L3', name: 'CIA+ and Specialized Areas of Security', covers: 'availability, confidentiality (and its measures), integrity (error control: redundancy bits, hash functions, ECC), privacy, identification, authentication, authorization, accountability, the extra protections (authentication, authorization, access control, accountability), the five specialized areas of security',
 items: [
-  M('Availability is:', ['Making information accessible to user access without interference or obstruction, in the required format', 'Keeping information secret', 'Keeping information unchanged', 'Recording who did what'], 0),
-  M('In the definition of availability, a "user" may be:', ['Only a person', 'A person or another computer system', 'Only an administrator', 'Only a server'], 1),
-  M('Availability means availability to:', ['Everyone on the Internet', 'Authorized users', 'Only the owner', 'Only hackers'], 1),
-  M('Confidentiality ensures that:', ['Only those with sufficient privileges may access certain information', 'Information is always available', 'Information is never changed', 'Actions are recorded'], 0),
+  M('Availability is:', ['Making information accessible to users without interference, in the required format', 'Making information accessible to all users at all times, in any format', 'Making information accessible only to its owner, in the required format', 'Making information accessible to users after authentication, in encrypted form'], 0),
+  M('In the definition of availability, a "user" may be:', ['A person or another computer system', 'A person only', 'An administrator or a server only', 'A person or an automated process only'], 0),
+  M('Availability means availability to:', ['Authorized users', 'All users', 'Administrators', 'The data owner'], 0),
+  M('Confidentiality ensures that:', ['Only those with sufficient privileges may access certain information', 'Only those with sufficient privileges may modify certain information', 'Only the owner may access certain information', 'Only authenticated users may access any information'], 0),
   MS('Measures to protect confidentiality include: (choose ALL)', ['Information classification', 'Secure document storage', 'Application of general security policies', 'Education of information custodians and end users', 'Removing all passwords'], [0, 1, 2, 3]),
-  M('Integrity is:', ['The quality or state of being whole, complete and uncorrupted', 'Keeping data secret', 'Keeping systems online', 'Proving identity'], 0),
-  M('Integrity is threatened when information is exposed to:', ['Corruption, damage, destruction or other disruption of its authentic state', 'Authorized users', 'Encryption', 'Backups'], 0),
-  M('Corruption of information can occur while it is being:', ['Compiled, stored or transmitted', 'Only printed', 'Only deleted', 'Only displayed'], 0),
+  M('Integrity is:', ['The quality or state of being whole, complete and uncorrupted', 'The quality or state of being accessible, complete and timely', 'The quality or state of being secret, protected and private', 'The quality or state of being authentic, verified and logged'], 0),
+  M('Integrity is threatened when information is exposed to:', ['Corruption, damage, destruction or other disruption of its authentic state', 'Disclosure, observation or other loss of its private state', 'Delay, interruption or other loss of its accessible state', 'Copying, sharing or other loss of its controlled state'], 0),
+  M('Corruption of information can occur while it is being:', ['Compiled, stored or transmitted', 'Compiled or stored only', 'Stored or transmitted only', 'Transmitted only'], 0),
   MS('Error control techniques used to protect integrity: (choose ALL)', ['Redundancy bits', 'Hash functions', 'ECCs (error-correcting codes)', 'Shoulder surfing'], [0, 1, 2]),
-  M('Privacy means that information will be:', ['Free from any observation', 'Used only for purposes known to the data owner', 'Deleted after use', 'Shared with everyone'], 1),
-  M('Privacy does NOT focus on:', ['Freedom from observation', 'Use of data in known ways', 'The data owner', 'Purposes'], 0),
-  M('Information systems possess the characteristic of identification when:', ['They encrypt data', 'They are able to recognize individual users', 'They are always online', 'They keep backups'], 1),
-  M('Identification and authentication are essential to:', ['Establishing the level of access or authorization an individual is granted', 'Making backups', 'Increasing speed', 'Removing malware'], 0),
-  M('Authentication occurs when:', ['A user types a username', 'A control provides proof that a user possesses the identity that he or she claims', 'A file is encrypted', 'A log is written'], 1),
+  M('Privacy means that information will be:', ['Used only for purposes known to the data owner', 'Free from any observation by others', 'Encrypted whenever it is stored or sent', 'Deleted as soon as it is no longer needed'], 0),
+  M('Privacy does NOT focus on:', ['Freedom from observation', 'Use of data in known ways', 'The purposes of data use', 'The data owner\'s knowledge'], 0),
+  M('Information systems possess the characteristic of identification when:', ['They are able to recognize individual users', 'They are able to verify a user\'s claimed identity', 'They are able to grant users a level of access', 'They are able to record each user\'s actions'], 0),
+  M('Identification and authentication are essential to:', ['Establishing the level of access or authorization an individual is granted', 'Establishing the accountability of an individual for each action', 'Establishing the confidentiality of an individual\'s information', 'Establishing the availability of a system to an individual'], 0),
+  M('Authentication occurs when:', ['A control proves that a user possesses the identity he or she claims', 'A control recognizes a user by a unique name', 'A control grants a user access to a resource', 'A control records a user\'s activity in a log'], 0),
   M('After the identity of a user is authenticated, the process that assures the user has been specifically and explicitly allowed by the proper authority to access, update or delete an asset is:', ['Identification', 'Authorization', 'Accountability', 'Availability'], 1),
-  M('Accountability exists when a control provides assurance that:', ['Data is secret', 'Every activity undertaken can be attributed to a named person or automated process', 'The system is always available', 'Passwords are strong'], 1),
-  M('Which comes FIRST?', ['Authorization', 'Identification (claiming who you are)', 'Accountability', 'Access to the file'], 1, 'Order: identification (who you claim to be) → authentication (prove it) → authorization (what you may do) → accountability (who did what).'),
+  M('Accountability exists when a control provides assurance that:', ['Every activity can be attributed to a named person or automated process', 'Every user has been authenticated before access', 'Every user has been granted the correct level of access', 'Every activity has been logged and encrypted'], 0),
+  M('Which comes FIRST?', ['Identification (claiming who you are)', 'Authentication (proving who you are)', 'Authorization (being granted access)', 'Accountability (being traced for actions)'], 0, 'Order: identification (who you claim to be) → authentication (prove it) → authorization (what you may do) → accountability (who did what).'),
   M('Typing your username is ___; typing the correct password is ___.', ['authentication / identification', 'identification / authentication', 'authorization / accountability', 'accountability / authorization'], 1),
   M('A log that shows "user Ali deleted file X at 10:05" supports:', ['Availability', 'Accountability', 'Confidentiality', 'Privacy'], 1),
   MS('In addition to the CIA triad, which other protections must be implemented? (choose ALL)', ['Authentication', 'Authorization', 'Access control', 'Accountability', 'Advertising'], [0, 1, 2, 3]),
   MS('The specialized areas of security in the slides are: (choose ALL)', ['Physical security', 'Operations security', 'Network security', 'Personal security', 'Information security', 'Marketing security'], [0, 1, 2, 3, 4]),
-  M('Protection of buildings, equipment, servers and people from harm, theft or natural disasters is:', ['Physical security', 'Operations security', 'Network security', 'Information security'], 0),
+  M('Protection of buildings, equipment, servers and people from harm, theft or natural disasters is:', ['Physical security', 'Operations security', 'Personal security', 'Information security'], 0),
   M('Surveillance cameras, alarms, guards, access cards and locked server rooms are examples of:', ['Physical security', 'Network security', 'Personal security', 'Operations security'], 0),
   M('Ensuring that day-to-day procedures and workflows do not expose sensitive information is:', ['Physical security', 'Operations security', 'Network security', 'Personal security'], 1),
   M('"Need-to-know" access, monitoring usage and audit logs, and secure disposal of documents are examples of:', ['Operations security', 'Physical security', 'Network security', 'Information security'], 0),
-  M('Operations security focuses on:', ['How work is done, not just what tools are used', 'Buildings', 'Cables', 'Encryption algorithms'], 0),
+  M('Operations security focuses on:', ['How work is done, not just what tools are used', 'What tools are used, not how work is done', 'Who does the work, not how it is done', 'Where the work is done, not who does it'], 0),
   M('Protecting communication channels and networks from intrusions, misuse or attacks is:', ['Network security', 'Physical security', 'Personal security', 'Operations security'], 0),
   M('Firewalls, IDS, encryption of data in transit, secure Wi-Fi and VPNs are examples of:', ['Network security', 'Physical security', 'Personal security', 'Operations security'], 0),
   M('Which area is described as "the digital shield around your organization\'s communication infrastructure"?', ['Network security', 'Information security', 'Physical security', 'Personal security'], 0),
@@ -1456,75 +1488,75 @@ items: [
   M('"Equipment failure" is an example of:', ['Technical hardware failures or errors', 'Technical software failures or errors', 'Technological obsolescence', 'Theft'], 0),
   M('"Bugs, code problems, unknown loopholes" are examples of:', ['Technical software failures or errors', 'Technical hardware failures', 'Deliberate software attacks', 'Human error'], 0),
   M('"Antiquated or outdated technologies" are examples of:', ['Technological obsolescence', 'Technical hardware failures', 'Deviations in QoS', 'Theft'], 0),
-  M('Forces of nature disrupt individual lives and also:', ['The storage, transmission and use of information', 'Only buildings', 'Only roads', 'Nothing related to IT'], 0),
+  M('Forces of nature disrupt individual lives and also:', ['The storage, transmission and use of information', 'The confidentiality and privacy of information', 'The authorization and accountability of users', 'The identification and authentication of users'], 0),
   MS('Which are listed as forces of nature threats? (choose ALL)', ['Fires, floods, earthquakes, lightning', 'Landslides, tornados, hurricanes, tsunamis', 'Dust contamination, solar activity', 'Civil unrest and acts of war', 'Phishing'], [0, 1, 2, 3]),
-  M('Against forces of nature, organizations must:', ['Ignore them', 'Implement controls to limit damage and prepare contingency plans for continued operations', 'Only buy insurance', 'Move offices every year'], 1),
-  M('Human error or failure includes acts performed:', ['With malicious intent', 'Without malicious intent or in ignorance', 'Only by hackers', 'Only by machines'], 1),
+  M('Against forces of nature, organizations must:', ['Implement controls to limit damage and prepare contingency plans', 'Implement controls to prevent them and prepare insurance claims', 'Prepare contingency plans and relocate to safer areas', 'Implement monitoring and prepare evacuation plans'], 0),
+  M('Human error or failure includes acts performed:', ['Without malicious intent or in ignorance', 'With malicious intent by insiders', 'With or without malicious intent', 'By automated processes without supervision'], 0),
   MS('Causes of human error include: (choose ALL)', ['Inexperience', 'Improper training', 'Incorrect assumptions', 'Strong passwords'], [0, 1, 2]),
   M('Which is described as "the biggest threat"?', ['Forces of nature', 'Acts of human error or failure', 'Technological obsolescence', 'Espionage'], 1),
   MS('Employee mistakes can easily lead to: (choose ALL)', ['Revelation of classified data', 'Entry of erroneous data', 'Accidental data deletion or modification', 'Data storage in unprotected areas', 'Failure to protect information'], [0, 1, 2, 3, 4]),
-  M('Many human-error threats can be prevented with:', ['Training, ongoing awareness activities and controls', 'Firing all employees', 'Only firewalls', 'Nothing'], 0),
-  M('Social engineering uses ___ to convince people to reveal access credentials or other valuable information.', ['Malware', 'Social skills', 'Hardware', 'Encryption'], 1),
+  M('Many human-error threats can be prevented with:', ['Training, ongoing awareness activities and controls', 'Training, strict penalties and monitoring', 'Awareness activities, encryption and backups', 'Controls, firewalls and antivirus software'], 0),
+  M('Social engineering uses ___ to convince people to reveal access credentials or other valuable information.', ['Social skills', 'Technical skills', 'Malicious software', 'Legal pressure'], 0),
   M('"People are the weakest link…" Who said it?', ['Kevin Mitnick', 'Bruce Schneier', 'Dennis Hughes', 'Russell Ackoff'], 0),
   M('Exploiting business e-mail systems and users is called:', ['Business e-mail compromise', 'Advance-fee fraud', 'Shoulder surfing', 'Defacement'], 0),
   M('A message saying "you are due money, but a small advance fee or your banking information is needed to transfer it" is:', ['Advance-fee fraud', 'Phishing', 'Ransomware', 'Espionage'], 0),
   M('An apparently legitimate communication that hides embedded code redirecting the user to a third-party site to get personal information is:', ['Phishing', 'Advance-fee fraud', 'Defacement', 'Shoulder surfing'], 0),
   M('Information extortion is also known as:', ['Cyberextortion', 'Cyberterrorism', 'Phishing', 'Spoofing'], 0),
-  M('In information extortion, the attacker:', ['Defaces a website', 'Steals information and demands compensation for its return or nondisclosure', 'Floods a server', 'Shoulder surfs'], 1),
-  M('Information extortion is common in:', ['Credit card number theft', 'Power outages', 'Software piracy', 'Hardware failures'], 0),
-  M('Sabotage or vandalism threats range from:', ['Petty vandalism to organized sabotage', 'Only floods', 'Only bugs', 'Only piracy'], 0),
-  M('Web site defacing can:', ['Improve sales', 'Erode consumer confidence and diminish an organization\'s sales, net worth and reputation', 'Encrypt data', 'Speed up the site'], 1),
-  M('Intellectual property (IP) is:', ['Only patents', 'The creation, ownership and control of original ideas and their representation', 'Only hardware', 'Only buildings'], 1),
+  M('In information extortion, the attacker:', ['Steals information and demands compensation for its return or nondisclosure', 'Steals information and sells it to competitors', 'Encrypts information and demands payment to restore the system', 'Deletes information and demands payment to stop further attacks'], 0),
+  M('Information extortion is common in:', ['Credit card number theft', 'Trade secret theft', 'Password theft', 'Identity theft'], 0),
+  M('Sabotage or vandalism threats range from:', ['Petty vandalism to organized sabotage', 'Petty theft to organized crime', 'Minor bugs to major failures', 'Accidental damage to deliberate destruction'], 0),
+  M('Web site defacing can:', ['Erode consumer confidence and diminish an organization\'s sales, net worth and reputation', 'Erode consumer confidence but rarely affects an organization\'s sales', 'Diminish an organization\'s net worth but not its reputation', 'Damage an organization\'s reputation but not its sales'], 0),
+  M('Intellectual property (IP) is:', ['The creation, ownership and control of original ideas and their representation', 'The creation, ownership and control of software and hardware', 'The ownership and control of patents and trademarks only', 'The ownership and control of copyrighted works only'], 0),
   MS('IP includes: (choose ALL)', ['Trade secrets', 'Copyrights', 'Trademarks', 'Patents', 'Firewalls'], [0, 1, 2, 3]),
-  M('The most common IP breaches involve:', ['Software piracy', 'Defacement', 'Shoulder surfing', 'Floods'], 0),
-  M('Which two watchdog organizations investigate software abuse?', ['SIIA and BSA', 'FBI and CIA', 'ISO and IEEE', 'NSA and ICANN'], 0),
+  M('The most common IP breaches involve:', ['Software piracy', 'Patent infringement', 'Trademark infringement', 'Trade secret theft'], 0),
+  M('Which two watchdog organizations investigate software abuse?', ['SIIA and BSA', 'SIIA and FBI', 'BSA and NSA', 'ISO and BSA'], 0),
   M('According to the BSA (2018), about what percent of software installed on PCs globally was not properly licensed?', ['7%', '17%', '37%', '67%'], 2),
-  M('An information system depends on many interdependent support systems; Internet, communications and power irregularities mainly affect:', ['Confidentiality', 'Availability', 'Privacy', 'Accountability'], 1),
-  M('Services from providers are usually arranged with a:', ['Service Level Agreement (SLA)', 'Non-disclosure agreement', 'Patent', 'Firewall rule'], 0),
-  M('An outsourced Web hosting provider assumes responsibility for:', ['All Internet services, the hardware and the Web site OS software', 'Only electricity', 'Only e-mail', 'Nothing'], 0),
+  M('An information system depends on many interdependent support systems; Internet, communications and power irregularities mainly affect:', ['Availability', 'Confidentiality', 'Integrity', 'Accountability'], 0),
+  M('Services from providers are usually arranged with a:', ['Service Level Agreement (SLA)', 'Non-Disclosure Agreement (NDA)', 'Memorandum of Understanding (MoU)', 'Acceptable Use Policy (AUP)'], 0),
+  M('An outsourced Web hosting provider assumes responsibility for:', ['All Internet services, the hardware and the Web site OS software', 'All Internet services and the hardware only', 'The hardware and the Web site OS software only', 'All Internet services only'], 0),
   MS('Other utility services that can affect an organization: (choose ALL)', ['Telephone', 'Water', 'Wastewater', 'Trash pickup'], [0, 1, 2, 3]),
   MS('Power irregularities include: (choose ALL)', ['Blackout', 'Brownout', 'Sag', 'Spike', 'Surge', 'Phishing'], [0, 1, 2, 3, 4]),
-  M('Espionage or trespass is:', ['Access of protected information by unauthorized individuals', 'A power failure', 'A software bug', 'An earthquake'], 0),
+  M('Espionage or trespass is:', ['Access of protected information by unauthorized individuals', 'Modification of protected information by unauthorized individuals', 'Destruction of protected information by unauthorized individuals', 'Disclosure of protected information by authorized individuals'], 0),
   M('Looking over someone\'s shoulder to see confidential information is:', ['Shoulder surfing', 'Phishing', 'Spoofing', 'Sniffing'], 0),
-  M('Hackers use ___ to bypass controls protecting others\' information.', ['Skill, guile or fraud', 'Only luck', 'Only money', 'Only hardware'], 0),
-  M('Expert hackers:', ['Usually master many skills, develop scripts and exploits, and often create and share attack software', 'Use expertly written software without understanding it', 'Are called script kiddies', 'Never write code'], 0),
-  M('Unskilled hackers:', ['Develop exploits', 'Use expertly written software to exploit a system and do not usually fully understand the systems they hack', 'Master many skills', 'Create attack tools for others'], 1),
-  M('Unskilled hackers are also known as:', ['Script kiddies or packet monkeys', 'White hats', 'Cyberterrorists', 'Insiders'], 0),
-  M('Which type of hackers is more numerous?', ['Expert hackers', 'Unskilled hackers (many more)', 'They are equal', 'Neither exists'], 1),
+  M('Hackers use ___ to bypass controls protecting others\' information.', ['Skill, guile or fraud', 'Skill, money or threats', 'Guile, bribery or force', 'Fraud, malware or theft'], 0),
+  M('Expert hackers:', ['Master many skills, develop scripts and exploits, and often share attack software', 'Master many skills but rarely share their attack software', 'Use expertly written software and understand the systems they hack', 'Develop scripts and exploits but never share them'], 0),
+  M('Unskilled hackers:', ['Use expertly written software and do not fully understand the systems they hack', 'Use expertly written software and fully understand the systems they hack', 'Write their own simple scripts and partly understand the systems they hack', 'Use social engineering only and never use software'], 0),
+  M('Unskilled hackers are also known as:', ['Script kiddies or packet monkeys', 'Script kiddies or white hats', 'Packet monkeys or black hats', 'Crackers or phreakers'], 0),
+  M('Which type of hackers is more numerous?', ['Unskilled hackers', 'Expert hackers', 'Both are equally numerous', 'Insider hackers'], 0),
   MS('Goals of information security (importance): (choose ALL)', ['Preventing data theft', 'Thwarting identity theft', 'Avoiding legal consequences of not securing data', 'Maintaining productivity', 'Foiling cyberterrorism'], [0, 1, 2, 3, 4]),
   M('Stealing business information or a personal credit card number is an example of:', ['Data theft', 'Cyberterrorism', 'Defacement', 'Sabotage'], 0),
-  M('Identity theft is:', ['Stealing a person\'s information and using it to impersonate the victim, usually for financial gain', 'A power outage', 'Software piracy', 'A virus'], 0),
+  M('Identity theft is:', ['Stealing a person\'s information and using it to impersonate the victim, usually for financial gain', 'Stealing a person\'s information and selling it, usually to advertisers', 'Stealing a person\'s credentials and using them to access the victim\'s accounts only', 'Stealing a person\'s information and publishing it, usually for revenge'], 0),
   MS('What can identity thieves do? (choose ALL)', ['Create new bank or credit card accounts in the victim\'s name', 'File fictitious income tax returns to receive the victim\'s refund', 'Fix the victim\'s computer'], [0, 1]),
   M('"Cleaning up after an attack diverts resources" relates to which goal?', ['Maintaining productivity', 'Foiling cyberterrorism', 'Preventing data theft', 'Thwarting identity theft'], 0),
   M('In the productivity table, a company of 1,000 employees, 10 needed to combat the attack, 96 hours to stop and clean up, $30/hour, lost:', ['$4,066', '$17,050', '$28,333', '$220,000'], 3),
-  M('Cyberterrorism is:', ['Premeditated, politically motivated attacks against information, computer systems, programs and data', 'Accidental deletion', 'Software piracy', 'Shoulder surfing'], 0),
-  M('Cyberterrorism is intended to:', ['Cause panic, provoke violence or cause financial catastrophe', 'Improve security', 'Steal one password', 'Test software'], 0),
+  M('Cyberterrorism is:', ['Premeditated, politically motivated attacks against information, systems, programs and data', 'Premeditated, financially motivated attacks against information, systems, programs and data', 'Spontaneous, politically motivated attacks against government web sites', 'Premeditated attacks by nation states against military systems'], 0),
+  M('Cyberterrorism is intended to:', ['Cause panic, provoke violence or cause financial catastrophe', 'Cause panic, steal data or extort money', 'Provoke violence, damage reputation or steal identities', 'Cause financial loss, disable networks or spread malware'], 0),
   MS('Possible cyberterrorist targets: (choose ALL)', ['Banking industry', 'Military installations', 'Air traffic control centers', 'Water systems'], [0, 1, 2, 3]),
 ]};
 LECT.k5 = { ln: 'L5', name: 'Cyber Security Terminology', covers: 'asset, threat, threat agent, vulnerability, well-known vulnerability, attack, exploit, exposure, loss, control/safeguard/countermeasure, risk, risk appetite, threat vector, threat likelihood, subject vs object of attack, active/passive, direct/indirect attacks, botnets, the True/False table, the personal-computer example, Ellie\'s scooter example, the Cyber Kill Chain',
 items: [
-  M('An asset is:', ['Something of value; the organizational resource being protected', 'A weakness', 'An attacker', 'A type of malware'], 0),
-  M('Assets can be logical or physical. Which is a LOGICAL asset?', ['A person', 'A computer system', 'A Web site, information or data', 'A building'], 2),
-  M('A threat is:', ['A type of action (or category of objects, persons or entities) with the potential to cause harm / risk of loss to an asset', 'A weakness', 'A defense', 'A loss that happened'], 0),
-  M('A threat agent is:', ['The weakness used', 'The person or element with the power to carry out a threat; a specific instance of a threat', 'A firewall', 'A backup'], 1),
-  M('A vulnerability is:', ['A flaw or weakness that allows a threat agent to bypass security', 'An attacker', 'A firewall rule', 'A type of asset'], 0),
-  M('Vulnerabilities that have been examined, documented and published are:', ['Zero-day', 'Well-known vulnerabilities', 'Exposures', 'Losses'], 1),
-  M('An attack is:', ['Only a successful break-in', 'An intentional or unintentional act that can damage or compromise information and its systems', 'A weakness', 'A policy'], 1),
-  M('An exploit is:', ['A weakness', 'A technique (targeted solution) used to take advantage of a specific vulnerability', 'A backup', 'A threat category'], 1),
-  M('Exposure exists when:', ['A vulnerability is known to an attacker', 'Data is deleted', 'A firewall is installed', 'An attack succeeds'], 0),
-  M('A loss is:', ['A single instance of an information asset suffering damage, unauthorized modification or disclosure, or denial of use', 'A firewall', 'A weakness', 'A threat'], 0),
-  M('Security mechanisms, policies or procedures that counter attacks, reduce risk and resolve vulnerabilities are:', ['Controls, safeguards or countermeasures', 'Exploits', 'Threat agents', 'Exposures'], 0),
-  M('Risk is:', ['The likelihood (probability) that a threat agent will exploit a vulnerability / of an unwanted occurrence', 'A firewall', 'A virus', 'An asset'], 0),
-  M('The quantity and nature of risk an organization is willing to accept is its:', ['Risk appetite', 'Exposure', 'Threat vector', 'Loss'], 0),
-  M('"Some degree of risk must always be ___."', ['Assumed', 'Eliminated', 'Ignored', 'Hidden'], 0),
-  M('The means by which an attack can occur, such as stealing user passwords, is the:', ['Threat vector', 'Threat agent', 'Asset', 'Control'], 0),
+  M('An asset is:', ['Something of value; the organizational resource being protected', 'Something of value; the organizational resource being attacked', 'Something at risk; the organizational weakness being exploited', 'Something of value; the control that protects a resource'], 0),
+  M('Assets can be logical or physical. Which is a LOGICAL asset?', ['A Web site, information or data', 'A computer system or server', 'A person or an employee', 'A building or a server room'], 0),
+  M('A threat is:', ['A type of action with the potential to cause harm or risk of loss to an asset', 'A type of weakness that allows harm or loss to an asset', 'A type of control with the potential to prevent harm to an asset', 'A type of event that has already caused loss to an asset'], 0),
+  M('A threat agent is:', ['The person or element with the power to carry out a threat', 'The weakness that allows a threat to be carried out', 'The technique used to carry out a threat', 'The asset that a threat is carried out against'], 0),
+  M('A vulnerability is:', ['A flaw or weakness that allows a threat agent to bypass security', 'A flaw or weakness that a threat agent has already exploited', 'A technique that a threat agent uses to bypass security', 'A loss that occurs when a threat agent bypasses security'], 0),
+  M('Vulnerabilities that have been examined, documented and published are:', ['Well-known vulnerabilities', 'Zero-day vulnerabilities', 'Exposed vulnerabilities', 'Patched vulnerabilities'], 0),
+  M('An attack is:', ['An intentional or unintentional act that can damage or compromise information and its systems', 'An intentional act that damages or compromises information and its systems', 'An unintentional act that exposes information and its systems to a threat', 'A successful act that damages information and its systems'], 0),
+  M('An exploit is:', ['A technique used to take advantage of a specific vulnerability', 'A weakness that allows an attacker to take advantage of a system', 'A tool used to discover a specific vulnerability', 'A loss caused by taking advantage of a vulnerability'], 0),
+  M('Exposure exists when:', ['A vulnerability is known to an attacker', 'A vulnerability has been exploited by an attacker', 'A vulnerability has been published by a vendor', 'A vulnerability has been patched by the organization'], 0),
+  M('A loss is:', ['A single instance of an asset suffering damage, unauthorized modification or disclosure, or denial of use', 'A single instance of an asset being exposed to a known vulnerability', 'A single instance of an attacker gaining access to an asset', 'The total cost of all attacks against an asset in a year'], 0),
+  M('Security mechanisms, policies or procedures that counter attacks, reduce risk and resolve vulnerabilities are:', ['Controls, safeguards or countermeasures', 'Controls, exposures or safeguards', 'Safeguards, exploits or policies', 'Countermeasures, vectors or agents'], 0),
+  M('Risk is:', ['The probability that a threat agent will exploit a vulnerability', 'The probability that a vulnerability exists in an asset', 'The damage caused when a threat agent exploits a vulnerability', 'The cost of the controls that protect an asset'], 0),
+  M('The quantity and nature of risk an organization is willing to accept is its:', ['Risk appetite', 'Risk tolerance', 'Risk exposure', 'Risk assessment'], 0),
+  M('"Some degree of risk must always be ___."', ['Assumed', 'Eliminated', 'Transferred', 'Insured'], 0),
+  M('The means by which an attack can occur, such as stealing user passwords, is the:', ['Threat vector', 'Threat agent', 'Threat source', 'Threat event'], 0),
   M('A computer used to conduct an attack is the ___ of the attack; the target computer is the ___.', ['object / subject', 'subject / object', 'asset / exploit', 'agent / vector'], 1),
-  M('A computer compromised by an attack and then used to attack other systems is:', ['Only the subject', 'Only the object', 'Both the subject and the object', 'Neither'], 2),
-  M('Someone casually reading sensitive information not intended for them commits a(n):', ['Passive attack', 'Active attack', 'Indirect attack', 'Exploit'], 0),
-  M('A lightning strike that causes a building fire is an example of a(n):', ['Intentional attack', 'Unintentional attack', 'Exploit', 'Control'], 1),
+  M('A computer compromised by an attack and then used to attack other systems is:', ['Both the subject and the object', 'Only the subject', 'Only the object', 'Neither the subject nor the object'], 0),
+  M('Someone casually reading sensitive information not intended for them commits a(n):', ['Passive attack', 'Active attack', 'Indirect attack', 'Direct attack'], 0),
+  M('A lightning strike that causes a building fire is an example of a(n):', ['Unintentional attack', 'Intentional attack', 'Indirect attack', 'Passive attack'], 0),
   M('A hacker using a compromised system as part of a botnet to attack others carries out a(n):', ['Direct attack', 'Indirect attack', 'Passive attack', 'Physical attack'], 1),
-  M('A "botnet" is:', ['A group of compromised computers running software of the attacker\'s choosing', 'A firewall', 'An antivirus', 'A backup system'], 0),
-  M('Regarding the order of these terms (threat, vulnerability, risk, attack…):', ['They always occur in strict chronological order', 'They do not necessarily occur in a strict chronological order; e.g. risk can be assessed and exposure can exist before an attack', 'Attack always comes first', 'Risk always comes last'], 1),
+  M('A "botnet" is:', ['A group of compromised computers running software of the attacker\'s choosing', 'A group of computers that share one firewall and one antivirus', 'A group of servers that filter malicious traffic', 'A group of computers used to test security software'], 0),
+  M('Regarding the order of these terms (threat, vulnerability, risk, attack…):', ['They do not necessarily occur in a strict chronological order', 'They always occur in the order threat → vulnerability → attack → risk', 'They always occur in the order vulnerability → threat → risk → attack', 'They always occur in the order risk → threat → attack → exposure'], 0),
   M('True or False: "A vulnerability is the person who launches a cyberattack."', ['True', 'False'], 1, 'A vulnerability is a weakness in a system, process or control.'),
   M('True or False: "An exploit takes advantage of a security weakness."', ['True', 'False'], 0),
   M('True or False: "A threat agent is always an external hacker."', ['True', 'False'], 1, 'It can be external or internal, including employees.'),
@@ -1561,25 +1593,25 @@ items: [
 
 LECT.k6 = { ln: 'L6', name: 'Malware & Deliberate Software Attacks', covers: 'malware definition and types, viruses (macro, boot), worms, backdoors/trapdoors, polymorphism, hoaxes, social engineering, Trojans, propagation vectors, ransomware (definition, types, phishing mechanisms, the WannaCry screen), terminology repeated',
 items: [
-  M('Malware is:', ['Malicious code or software designed to damage, destroy or deny service to the target system', 'A firewall', 'A backup', 'A type of hardware'], 0),
+  M('Malware is:', ['Malicious code or software designed to damage, destroy or deny service to the target system', 'Malicious code or software designed to steal information from the target system', 'Malicious code that replicates itself across networks without user action', 'Malicious software that hides inside legitimate programs'], 0),
   MS('Deliberate software attacks (malware) include: (choose ALL)', ['Viruses', 'Worms', 'Trojan horses', 'Logic bombs', 'Backdoors', 'DoS and DDoS', 'Firewalls'], [0, 1, 2, 3, 4, 5]),
-  M('A virus is:', ['A segment of code that performs malicious actions and is attached to an existing program', 'A program that replicates without another program', 'A fake program that looks useful', 'A hardware failure'], 0),
+  M('A virus is:', ['A segment of code that performs malicious actions and is attached to an existing program', 'A segment of code that performs malicious actions and replicates on its own', 'A program that looks useful but performs malicious actions', 'A program that opens a hidden entry point into the system'], 0),
   M('A virus embedded in automatically executing macro code, common in word processing documents and spreadsheets, is a:', ['Boot virus', 'Macro virus', 'Worm', 'Trojan'], 1),
   M('A virus that infects key operating system files is a:', ['Macro virus', 'Boot virus', 'Polymorphic worm', 'Logic bomb'], 1),
-  M('A worm:', ['Needs to attach to another program', 'Replicates itself without requiring another program', 'Is always harmless', 'Only infects macros'], 1),
-  M('Worms can replicate through:', ['E-mail, Web servers and network shares', 'Only floppy disks', 'Only printers', 'Only USB'], 0),
-  M('The main difference between a virus and a worm is:', ['A virus needs a host program; a worm replicates on its own', 'A worm needs a host program; a virus does not', 'There is no difference', 'Viruses are always hardware'], 0),
-  M('A payload carried by a virus or worm that installs on a system allowing remote penetration and control is a:', ['Backdoor / trapdoor', 'Hoax', 'Macro', 'Patch'], 0),
-  M('Examples of backdoors given in the slides:', ['Subseven, Back Orifice', 'WannaCry, Petya', 'Nmap, Wireshark', 'Word, Excel'], 0),
-  M('A virus or worm that evolves, changing its size and appearance over time, uses:', ['Polymorphism', 'Encryption only', 'Social engineering', 'Spoofing'], 0),
-  M('Virus and worm hoaxes:', ['Are harmless and need no effort', 'Require as much time and effort to combat as real virus and worm threats', 'Are a type of firewall', 'Only affect hardware'], 1),
-  M('Getting the user to perform an action that enables the attack or infection is:', ['Social engineering', 'Polymorphism', 'A boot virus', 'A logic bomb'], 0),
-  M('A common propagation method in which the infected program appears to be a desirable program is a:', ['Trojan (horse)', 'Worm', 'Boot virus', 'Hoax'], 0),
-  M('Ways that malicious code is spread from one system to another are called:', ['Propagation vectors', 'Payloads', 'Exploits', 'Assets'], 0),
-  M('Ransomware is:', ['Malware that denies the user access and then offers a key to get access back for a fee', 'A backup tool', 'A firewall', 'A free antivirus'], 0),
-  M('The two types of ransomware are:', ['Lockscreen and encryption', 'Macro and boot', 'Worm and virus', 'Active and passive'], 0),
-  M('Common phishing mechanisms to make a user download ransomware include:', ['Pop-ups saying illegal information or malware was detected, threatening to notify law enforcement, or offering to delete it if the user clicks', 'Official software updates from the vendor', 'Strong passwords', 'Firewall logs'], 0),
-  M('The ransomware notification screen in Figure 2-13 ("Ooops, your files have been encrypted!") asks for payment in:', ['Bitcoin', 'Credit card', 'Bank transfer', 'Gift cards only'], 0),
+  M('A worm:', ['Replicates itself without requiring another program', 'Replicates itself by attaching to another program', 'Hides inside a useful-looking program', 'Infects the boot sector of the operating system'], 0),
+  M('Worms can replicate through:', ['E-mail, Web servers and network shares', 'E-mail and USB drives only', 'Web servers and macros only', 'Network shares and boot sectors only'], 0),
+  M('The main difference between a virus and a worm is:', ['A virus needs a host program; a worm replicates on its own', 'A worm needs a host program; a virus replicates on its own', 'A virus spreads by e-mail; a worm spreads by USB', 'A virus damages data; a worm only slows the network'], 0),
+  M('A payload carried by a virus or worm that installs on a system allowing remote penetration and control is a:', ['Backdoor / trapdoor', 'Logic bomb', 'Rootkit', 'Keylogger'], 0),
+  M('Examples of backdoors given in the slides:', ['Subseven, Back Orifice', 'Subseven, WannaCry', 'Back Orifice, Petya', 'NetBus, WannaCry'], 0),
+  M('A virus or worm that evolves, changing its size and appearance over time, uses:', ['Polymorphism', 'Metamorphism', 'Obfuscation', 'Encryption'], 0),
+  M('Virus and worm hoaxes:', ['Require as much time and effort to combat as real threats', 'Require less time and effort to combat than real threats', 'Require more time and effort to combat than real threats', 'Require no time or effort because they are not real'], 0),
+  M('Getting the user to perform an action that enables the attack or infection is:', ['Social engineering', 'Phishing', 'Spoofing', 'Pretexting'], 0),
+  M('A common propagation method in which the infected program appears to be a desirable program is a:', ['Trojan (horse)', 'Worm', 'Rootkit', 'Hoax'], 0),
+  M('Ways that malicious code is spread from one system to another are called:', ['Propagation vectors', 'Attack vectors', 'Infection payloads', 'Threat agents'], 0),
+  M('Ransomware is:', ['Malware that denies access and offers a key to restore it for a fee', 'Malware that steals data and sells it unless a fee is paid', 'Malware that encrypts data and destroys it after a deadline', 'Malware that locks the screen and installs a backdoor'], 0),
+  M('The two types of ransomware are:', ['Lockscreen and encryption', 'Lockscreen and wiper', 'Encryption and exfiltration', 'Crypto and scareware'], 0),
+  M('Common phishing mechanisms to make a user download ransomware include:', ['Pop-ups saying malware was detected, threatening law enforcement, or offering to delete it if the user clicks', 'Pop-ups saying the antivirus has expired and offering a free renewal', 'E-mails from the bank asking the user to confirm the account number', 'Fake software updates that ask for the administrator password'], 0),
+  M('The ransomware notification screen in Figure 2-13 ("Ooops, your files have been encrypted!") asks for payment in:', ['Bitcoin', 'PayPal', 'Western Union', 'Prepaid cards'], 0),
   M('Which CIA property does ransomware directly attack when it encrypts the victim\'s files?', ['Availability', 'Accountability', 'Privacy', 'Identification'], 0),
   M('A virus that changes its code each time it infects to avoid detection is best described as:', ['Polymorphic', 'Macro', 'Boot', 'Backdoor'], 0),
   M('Which malware type is most associated with "remote control of the victim system"?', ['Backdoor', 'Macro virus', 'Hoax', 'Boot virus'], 0),
@@ -1588,7 +1620,7 @@ items: [
 const LB2 = LAB('Lab sheet 2 · TCP & DNS'), LB3 = LAB('Lab sheet 3 · Protocol & IP filters'), LBD = LAB('Lab · DNS'), LB5 = LAB('Lab sheet 5 · Advanced filters & scans'), LB6 = LAB('Lab sheet 6 · FTP');
 LECT.lab = { ln: 'Labs', name: 'Wireshark Labs', covers: 'protocol & IP filters, logical operators, TCP flags & conversations, the in operator, DNS queries/responses, contains vs matches, tcp.completeness, SYN scans (Nmap), FTP credentials and response codes',
 items: [
-  M('Which display filter shows only ARP packets?', ['arp', 'ip.arp', 'eth.arp == 1', 'proto arp'], 0, '', LB3),
+  M('Which display filter shows only ARP packets?', ['arp', 'eth.type == arp', 'ip.proto == arp', 'proto == arp'], 0, '', LB3),
   M('In the lab capture, how many ARP packets were there?', ['1032', '6342', '1064', '16'], 0, '', LB3),
   M('In the lab capture, how many IP packets were there (filter ip)?', ['6342', '1032', '5269', '6310'], 0, '', LB3),
   M('The MAC address of 192.168.56.1 in the capture was:', ['0a:00:27:00:00:00', 'ff:ff:ff:ff:ff:ff', '08:00:27:00:00:01', '00:00:00:00:00:00'], 0, '', LB3),
@@ -1597,38 +1629,38 @@ items: [
   M('Filter "tcp" returned:', ['6293', '5269', '6342', '714'], 0, '', LB3),
   M('Filter "tcp and !icmp" returned:', ['5269', '6293', '9', '1064'], 0, '', LB3),
   M('Filter "udp and !icmp" returned:', ['9', '16', '320', '6'], 0, '', LB3),
-  M('Which filter shows ICMP Echo REPLY packets only?', ['icmp.type == 0', 'icmp.type == 8', 'icmp.code == 3', 'icmp.reply'], 0, '', LB3),
+  M('Which filter shows ICMP Echo REPLY packets only?', ['icmp.type == 0', 'icmp.type == 8', 'icmp.type == 3', 'icmp.code == 0'], 0, '', LB3),
   M('How many ICMP echo replies (icmp.type == 0) were there?', ['16', '1064', '320', '6'], 0, '', LB3),
   M('ICMP type 8 means:', ['Echo request', 'Echo reply', 'Destination unreachable', 'Time exceeded'], 0, '', LB3),
-  M('Filter for all traffic to or from 172.67.27.10:', ['ip.addr == 172.67.27.10', 'ip.src == 172.67.27.10 only', 'host 172.67.27.10 (display filter)', 'ip == 172.67.27.10'], 0, '', LB3),
+  M('Filter for all traffic to or from 172.67.27.10:', ['ip.addr == 172.67.27.10', 'ip.src == 172.67.27.10', 'ip.dst == 172.67.27.10', 'ip.host == 172.67.27.10'], 0, '', LB3),
   M('ip.addr == 172.67.27.10 returned:', ['320 packets', '714 packets', '352 packets', '16 packets'], 0, '', LB3),
-  M('Which filter shows packets only FROM a specific source address?', ['ip.src == x.x.x.x', 'ip.dst == x.x.x.x', 'ip.addr == x.x.x.x', 'ip.from == x.x.x.x'], 0, '', LB3),
+  M('Which filter shows packets only FROM a specific source address?', ['ip.src == x.x.x.x', 'ip.dst == x.x.x.x', 'ip.addr == x.x.x.x', 'ip.source == x.x.x.x'], 0, '', LB3),
   M('Packets sent from the DNS server in the capture:', ['6', '9', '16', '32'], 0, '', LB3),
-  M('Where do you find the busiest IPv4 conversation?', ['Statistics > Conversations > IPv4', 'Analyze > Expert info', 'File > Properties', 'Edit > Preferences'], 0, '', LB3),
+  M('Where do you find the busiest IPv4 conversation?', ['Statistics > Conversations > IPv4', 'Statistics > Endpoints > IPv4', 'Statistics > Protocol Hierarchy', 'Analyze > Follow > IPv4 Stream'], 0, '', LB3),
   M('The busiest IPv4 conversation had how many packets?', ['714', '352', '320', '1032'], 0, '', LB3),
   M('Traffic with the two web servers totalled:', ['352', '714', '320', '6293'], 0, '', LB3),
-  M('In Wireshark display filters, "&&" is equivalent to:', ['and', 'or', 'not', 'xor'], 0, '', LB3),
-  M('In Wireshark display filters, "!" is equivalent to:', ['not', 'and', 'or', 'in'], 0, '', LB3),
-  M('A filter to hide all ARP traffic:', ['!arp', 'arp == 0', 'not ip', 'eth != arp'], 0, '', LB3),
+  M('In Wireshark display filters, "&&" is equivalent to:', ['and', 'or', 'not', 'eq'], 0, '', LB3),
+  M('In Wireshark display filters, "!" is equivalent to:', ['not', 'ne', 'and', 'or'], 0, '', LB3),
+  M('A filter to hide all ARP traffic:', ['!arp', 'arp == 0', '!= arp', 'not eth.arp'], 0, '', LB3),
 
-  M('Filter showing TCP SYN packets:', ['tcp.flags.syn == 1', 'tcp.syn', 'tcp.flags == SYN', 'syn == true'], 0, '', LB2),
-  M('Filter showing TCP FIN packets:', ['tcp.flags.fin == 1', 'tcp.fin == 0', 'tcp.flags.reset == 1', 'tcp.end'], 0, '', LB2),
-  M('Filter showing TCP RESET packets:', ['tcp.flags.reset == 1', 'tcp.flags.rst == 0', 'tcp.flags.fin == 1', 'tcp.reset'], 0, '', LB2),
-  M('Filter for TCP packets to/from port 80 with the ACK flag NOT set:', ['tcp.flags.ack == 0 and tcp.port == 80', 'tcp.flags.ack == 1 and tcp.port == 80', 'tcp.ack and http', 'tcp.port != 80'], 0, '', LB2),
-  M('Where do you count TCP connections in the capture?', ['Statistics > Conversations > TCP tab', 'View > Zoom', 'Capture > Options', 'Go > Packet'], 0, '', LB2),
+  M('Filter showing TCP SYN packets:', ['tcp.flags.syn == 1', 'tcp.flags == syn', 'tcp.syn == 1', 'tcp.flags.syn'], 0, '', LB2),
+  M('Filter showing TCP FIN packets:', ['tcp.flags.fin == 1', 'tcp.flags.fin == 0', 'tcp.fin == 1', 'tcp.flags == fin'], 0, '', LB2),
+  M('Filter showing TCP RESET packets:', ['tcp.flags.reset == 1', 'tcp.flags.rst == 1', 'tcp.reset == 1', 'tcp.flags == reset'], 0, '', LB2),
+  M('Filter for TCP packets to/from port 80 with the ACK flag NOT set:', ['tcp.flags.ack == 0 and tcp.port == 80', 'tcp.flags.ack == 1 and tcp.port == 80', 'tcp.flags.ack == 0 or tcp.port == 80', '!tcp.flags.ack and tcp.dstport == 80'], 0, '', LB2),
+  M('Where do you count TCP connections in the capture?', ['Statistics > Conversations > TCP tab', 'Statistics > Endpoints > TCP tab', 'Statistics > Protocol Hierarchy > TCP', 'Analyze > Follow > TCP Stream'], 0, '', LB2),
   M('How many TCP connections were in the lab capture?', ['11', '17', '7', '23'], 0, '', LB2),
-  M('Filter showing all TCP problems flagged by Wireshark\'s analysis:', ['tcp.analysis.flags', 'tcp.errors', 'tcp.flags.bad', 'expert.tcp'], 0, '', LB2),
-  M('The operator that tests membership in a set, e.g. tcp.port in {80 443}, is:', ['in', 'contains', 'matches', 'has'], 0, '', LB2),
-  M('Filter for TCP ports 47640 through 47650:', ['tcp.port in {47640..47650}', 'tcp.port == 47640-47650', 'tcp.port contains 4764', 'tcp.port in [47640,47650]'], 0, '', LB2),
+  M('Filter showing all TCP problems flagged by Wireshark\'s analysis:', ['tcp.analysis.flags', 'tcp.analysis.errors', 'tcp.flags.analysis', 'tcp.expert.flags'], 0, '', LB2),
+  M('The operator that tests membership in a set, e.g. tcp.port in {80 443}, is:', ['in', 'contains', 'matches', 'within'], 0, '', LB2),
+  M('Filter for TCP ports 47640 through 47650:', ['tcp.port in {47640..47650}', 'tcp.port in {47640-47650}', 'tcp.port == {47640..47650}', 'tcp.port in [47640..47650]'], 0, '', LB2),
 
-  M('Filter showing DNS QUERIES only:', ['dns.flags.response == 0', 'dns.flags.response == 1', 'dns.query', 'dns.qry.type == 1'], 0, '', LBD),
-  M('Filter showing DNS RESPONSES only:', ['dns.flags.response == 1', 'dns.flags.response == 0', 'dns.reply', 'udp.port == 53 only'], 0, '', LBD),
-  M('Filter for DNS queries whose name includes "hack":', ['dns.qry.name contains "hack"', 'dns.qry.name == hack', 'dns contains hack', 'dns.qry.name in {hack}'], 0, '', LBD),
-  M('The "contains" operator is:', ['Case-sensitive', 'Case-insensitive', 'Only for numbers', 'Regex-based'], 0, '', LBD),
-  M('dns.qry.type == 28 filters for:', ['AAAA records (IPv6 addresses)', 'A records (IPv4)', 'MX records', 'CNAME records'], 0, '', LBD),
-  M('How do you show the TTL or Answer RRs of every DNS packet in the packet list?', ['Right-click the field > Apply as Column', 'File > Export', 'Statistics > Summary', 'Edit > Find'], 0, '', LBD),
+  M('Filter showing DNS QUERIES only:', ['dns.flags.response == 0', 'dns.flags.response == 1', 'dns.flags.query == 1', 'dns.qry == 1'], 0, '', LBD),
+  M('Filter showing DNS RESPONSES only:', ['dns.flags.response == 1', 'dns.flags.response == 0', 'dns.flags.answer == 1', 'dns.resp == 1'], 0, '', LBD),
+  M('Filter for DNS queries whose name includes "hack":', ['dns.qry.name contains "hack"', 'dns.qry.name == "hack"', 'dns.qry.name matches "hack" only', 'dns.name contains "hack"'], 0, '', LBD),
+  M('The "contains" operator is:', ['Case-sensitive', 'Case-insensitive', 'Case-sensitive for text, case-insensitive for hex', 'Case-insensitive unless quoted'], 0, '', LBD),
+  M('dns.qry.type == 28 filters for:', ['AAAA records (IPv6)', 'A records (IPv4)', 'MX records', 'PTR records'], 0, '', LBD),
+  M('How do you show the TTL or Answer RRs of every DNS packet in the packet list?', ['Right-click the field > Apply as Column', 'Right-click the field > Apply as Filter', 'Right-click the field > Prepare as Filter', 'Right-click the field > Expand All'], 0, '', LBD),
 
-  M('The "matches" operator in Wireshark uses:', ['Regular expressions and is case-insensitive', 'Exact text, case-sensitive', 'Only numbers', 'Port ranges'], 0, '', LB5),
+  M('The "matches" operator in Wireshark uses:', ['Regular expressions, case-insensitive', 'Regular expressions, case-sensitive', 'Plain substrings, case-insensitive', 'Plain substrings, case-sensitive'], 0, '', LB5),
   M('frame matches "assets" returned:', ['10 packets', '28 packets', '2 packets', '32 packets'], 0, '', LB5),
   M('frame contains "AWS" first appears at packet:', ['804', '714', '1023', '352'], 0, '', LB5),
   M('frame matches ".(org|com)" returned:', ['28', '10', '32', '2'], 0, '', LB5),
@@ -1638,62 +1670,62 @@ items: [
   M('tcp.completeness for a stealth / half-open scan (SYN, SYN/ACK, RST = 1+2+32):', ['35', '7', '37', '31'], 0, '', LB5),
   M('tcp.completeness for a closed port (SYN, RST... = 37):', ['37', '35', '7', '1'], 0, '', LB5),
   M('tcp.completeness == 1 (only SYN sent, no reply) means the port is:', ['Filtered', 'Open', 'Closed', 'Half-open'], 0, '', LB5),
-  M('In tcp.completeness, the bit values are:', ['SYN 1, SYN/ACK 2, ACK 4, DATA 8, FIN 16, RST 32', 'SYN 2, ACK 4, FIN 8', 'SYN 1, ACK 1, RST 1', 'SYN 8, ACK 16, RST 32'], 0, '', LB5),
+  M('In tcp.completeness, the bit values are:', ['SYN 1, SYN/ACK 2, ACK 4, DATA 8, FIN 16, RST 32', 'SYN 1, ACK 2, SYN/ACK 4, DATA 8, FIN 16, RST 32', 'SYN 1, SYN/ACK 2, ACK 4, FIN 8, RST 16, DATA 32', 'SYN 2, SYN/ACK 4, ACK 8, DATA 16, FIN 32, RST 64'], 0, '', LB5),
   M('How many SYN packets did the scan contain?', ['1023', '977', '804', '1024'], 0, '', LB5),
   M('The scanner in the capture was ___ and the target was ___.', ['192.168.56.102 / 192.168.56.101', '192.168.56.101 / 192.168.56.102', '192.168.56.1 / 172.67.27.10', '10.0.0.1 / 10.0.0.2'], 0, '', LB5),
   M('How many open ports were found on the target?', ['23', '11', '17', '977'], 0, '', LB5),
   M('The lowest and highest open ports were:', ['21 and 8180', '22 and 8080', '20 and 443', '21 and 3306'], 0, '', LB5),
-  M('An Nmap SYN scan can be recognised by a TCP window size of:', ['1024', '65535', '512', '8192'], 0, '', LB5),
-  M('The field used to filter by window size:', ['tcp.window_size_value', 'tcp.win', 'ip.window', 'tcp.len'], 0, '', LB5),
-  M('A SYN (stealth) scan is called "half-open" because:', ['The scanner sends RST instead of completing the handshake with ACK', 'It only scans half the ports', 'It uses UDP', 'It never receives a reply'], 0, '', LB5),
+  M('An Nmap SYN scan can be recognised by a TCP window size of:', ['1024', '2048', '512', '65535'], 0, '', LB5),
+  M('The field used to filter by window size:', ['tcp.window_size_value', 'tcp.window_size', 'tcp.win_size', 'tcp.window'], 0, '', LB5),
+  M('A SYN (stealth) scan is called "half-open" because:', ['The scanner sends RST instead of completing the handshake with ACK', 'The scanner sends ACK but never sends any data', 'The scanner completes the handshake but closes with FIN immediately', 'The scanner sends SYN to only half of the ports'], 0, '', LB5),
 
   M('How many TCP conversations were in the FTP capture?', ['17', '11', '23', '7'], 0, '', LB6),
-  M('FTP control traffic uses TCP port:', ['21', '20', '22', '80'], 0, '', LB6),
+  M('FTP control traffic uses TCP port:', ['21', '20', '22', '23'], 0, '', LB6),
   M('The FTP server software in the capture was:', ['vsFTPd 2.3.4', 'FileZilla 3', 'ProFTPD 1.3', 'IIS FTP'], 0, '', LB6),
   M('The first username tried in the FTP capture:', ['ADMIN', 'FTPUSER', 'CHRIS', 'msfadmin'], 0, '', LB6),
   M('The first password tried:', ['USER', 'ADMIN', 'msfadmin', '1234'], 0, '', LB6),
   M('The next username tried after ADMIN:', ['FTPUSER', 'CHRIS', 'root', 'anonymous'], 0, '', LB6),
   M('FTP response code 530 means:', ['Login incorrect', 'Login successful', 'Service ready', 'Password required'], 0, '', LB6),
-  M('FTP response code 230 means:', ['Login successful', 'Login incorrect', 'Service ready', 'Closing connection'], 0, '', LB6),
-  M('FTP response code 220 means:', ['Service (server) ready', 'Login successful', 'Login incorrect', 'File not found'], 0, '', LB6),
+  M('FTP response code 230 means:', ['Login successful', 'Login incorrect', 'Service ready', 'Password required'], 0, '', LB6),
+  M('FTP response code 220 means:', ['Service (server) ready', 'Login successful', 'Password required', 'Closing connection'], 0, '', LB6),
   M('The credentials that finally worked were:', ['msfadmin : msfadmin', 'ADMIN : USER', 'FTPUSER : FTPUSER', 'CHRIS : 1234'], 0, '', LB6),
-  M('Filter to find successful FTP logins:', ['ftp.response.code == 230', 'ftp.response.code == 530', 'ftp.request.command == "PASS"', 'ftp contains "fail"'], 0, '', LB6),
+  M('Filter to find successful FTP logins:', ['ftp.response.code == 230', 'ftp.response.code == 530', 'ftp.response.code == 220', 'ftp.request.command == "PASS"'], 0, '', LB6),
   M('How many times did the user CHRIS try to log in?', ['7', '3', '17', '1'], 0, '', LB6),
-  M('Why can Wireshark read FTP usernames and passwords?', ['FTP sends credentials in clear text', 'Wireshark cracks the encryption', 'FTP uses TLS by default', 'The passwords are hashed with MD5'], 0, '', LB6),
-  M('Many failed logins followed by a success from one host most likely indicate:', ['A brute-force / password-guessing attack', 'A DNS query', 'A normal backup', 'An ARP request'], 0, '', LB6),
+  M('Why can Wireshark read FTP usernames and passwords?', ['FTP sends credentials in clear text', 'FTP uses weak encryption that Wireshark decodes', 'FTP sends credentials in Base64, which Wireshark decodes', 'FTP stores credentials in the TCP header'], 0, '', LB6),
+  M('Many failed logins followed by a success from one host most likely indicate:', ['A brute-force / password-guessing attack', 'A denial-of-service attack', 'A man-in-the-middle attack', 'A replay attack'], 0, '', LB6),
 ]};
 /* ===== extra questions so every line of the slides is covered ===== */
 LECT.k1.items.push(
-  M('According to the introduction slide, one problem in security today is that:', ['There aren\'t enough security professionals to go around', 'There are too many security professionals', 'Only big companies are attacked', 'Security is only a technical job'], 0),
-  M('The lecture goals include: describe the challenges of securing information, define information security and explain why it is important, identify today\'s attackers and:', ['Describe attacks and defenses', 'Write malware', 'Design CPUs', 'Build networks'], 0),
-  M('Module objective 1.4 is to explain how to:', ['Build a comprehensive cybersecurity strategy', 'Write a firewall', 'Crack passwords', 'Install antivirus'], 0),
-  M('Module objective 1.3 is to:', ['Identify threat actors and their attributes', 'Define DIKW', 'List AV-TEST statistics', 'Draw the NSTISSC cube'], 0),
-  M('Which is an example of a non-scientific way of obtaining knowledge?', ['Intuition', 'A controlled experiment', 'A lab measurement', 'A statistical survey'], 0),
-  M('"Mental stimulus" and "representation" are meanings of the word:', ['Information', 'Security', 'Wisdom', 'Threat'], 0),
-  M('A security camera, a smart doorbell and a thermostat are at risk because they are:', ['Connected to the Internet', 'Always switched off', 'Made of metal', 'Too expensive'], 0),
-  M('Laptops, tablets and smartphones are at risk because:', ['Anyone who uses a computing device is at risk of being attacked and compromised', 'They have no operating system', 'They cannot be updated', 'They are always offline'], 0),
+  M('According to the introduction slide, one problem in security today is that:', ['There aren\'t enough security professionals to go around', 'There aren\'t enough security tools to go around', 'There aren\'t enough security budgets to go around', 'There aren\'t enough security laws to go around'], 0),
+  M('The lecture goals include: describe the challenges of securing information, define information security and explain why it is important, identify today\'s attackers and:', ['Describe attacks and defenses', 'Describe networks and protocols', 'Describe malware and antivirus', 'Describe laws and regulations'], 0),
+  M('Module objective 1.4 is to explain how to:', ['Build a comprehensive cybersecurity strategy', 'Build a comprehensive security policy', 'Build a comprehensive incident-response plan', 'Build a comprehensive risk assessment'], 0),
+  M('Module objective 1.3 is to:', ['Identify threat actors and their attributes', 'Identify threats and their categories', 'Identify vulnerabilities and their causes', 'Identify controls and their types'], 0),
+  M('Which is an example of a non-scientific way of obtaining knowledge?', ['Intuition', 'Observation', 'Experimentation', 'Measurement'], 0),
+  M('"Mental stimulus" and "representation" are meanings of the word:', ['Information', 'Knowledge', 'Data', 'Wisdom'], 0),
+  M('A security camera, a smart doorbell and a thermostat are at risk because they are:', ['Connected to the Internet', 'Running outdated firmware', 'Made by small vendors', 'Installed without passwords'], 0),
+  M('Laptops, tablets and smartphones are at risk because:', ['Anyone who uses a computing device is at risk of attack', 'Anyone who uses a mobile device is at risk of attack', 'Anyone who installs apps is at risk of attack', 'Anyone who uses public Wi-Fi is at risk of attack'], 0),
 );
 LECT.k2.items.push(
-  M('In the NSTISSC class activity, the teams answered ___ situations about WHAT, WHERE and HOW.', ['26', '27', '12', '9'], 0),
-  M('In the NSTISSC activity, besides WHAT / WHERE / HOW, the teams also had to recommend:', ['A specific security control', 'A programming language', 'A hacker group', 'A price'], 0),
+  M('In the NSTISSC class activity, the teams answered ___ situations about WHAT, WHERE and HOW.', ['26', '27', '13', '9'], 0),
+  M('In the NSTISSC activity, besides WHAT / WHERE / HOW, the teams also had to recommend:', ['A specific security control', 'A specific threat agent', 'A specific vulnerability', 'A specific loss'], 0),
   M('Hospital case — WHERE: patient records are in ___; the phishing e-mail and stolen data are in ___; systems affected by ransomware are in ___.', ['Storage / Transmission / Processing', 'Processing / Storage / Transmission', 'Transmission / Processing / Storage', 'Storage / Storage / Storage'], 0),
-  M('Hospital case — which security properties are affected?', ['Confidentiality + Availability, and possibly Integrity if records are altered', 'Only Integrity', 'Only Availability', 'None'], 0),
+  M('Hospital case — which security properties are affected?', ['Confidentiality + Availability, and possibly Integrity', 'Confidentiality + Integrity, and possibly Availability', 'Availability only', 'Integrity + Availability only'], 0),
   M('Hospital case — "phishing awareness and incident-reporting training" belong to:', ['Education', 'Technology', 'Policy', 'Storage'], 0),
-  M('The NSTISSC model helps us to:', ['Map and analyze the relationships of an incident systematically, instead of forcing it into one category', 'Encrypt data', 'Count attacks', 'Replace firewalls'], 0),
+  M('The NSTISSC model helps us to:', ['Map and analyze the relationships of an incident systematically', 'Classify an incident into exactly one cell', 'Rank incidents by their financial impact', 'Assign each incident to one security team'], 0),
   M('Attacks game: "TEROUR" unscrambles to:', ['Router', 'Tour', 'Error', 'Route'], 0),
   M('Attacks game: "TCHPA" unscrambles to:', ['Patch', 'Catch', 'Path', 'Chap'], 0),
   M('Attacks game: "RABILVUNETILY" unscrambles to:', ['Vulnerability', 'Availability', 'Reliability', 'Usability'], 0),
-  M('Attacks game: "SOP" could mean:', ['POS (Point of Sale) or SOP (Standard Operating Procedure)', 'Security Operation Program', 'Server Open Port', 'System of Passwords'], 0),
-  M('The note on the attacks game says the items are:', ['Attack-related, not necessarily attacks', 'All attacks', 'All controls', 'All vulnerabilities'], 0),
-  M('A vulnerability found in vehicles would allow attackers to:', ['Remotely control the cars', 'Only read the radio station', 'Change the car colour', 'Nothing'], 0),
-  M('A vulnerability in home wireless networking equipment would allow attackers to:', ['Launch malicious software against any device connected to the home network', 'Only slow the Wi-Fi', 'Change the router colour', 'Nothing'], 0),
-  M('According to the slides, the next possible target for attackers could be:', ['Personal medical devices', 'Paper books', 'Mechanical clocks', 'Bicycles'], 0),
-  M('"Car hacking" means:', ['Breaking into a car\'s electronic systems', 'Stealing a car with keys', 'Painting a car', 'Repairing a car'], 0),
-  M('Stolen healthcare data can also be used for:', ['Billing fraud and purchasing drugs for resale', 'Weather forecasting', 'Free software', 'Building firewalls'], 0),
-  M('Polling activity 1-1 asks whether, if warned of an attack in the next 15 minutes, you would know:', ['The steps to check the security on your devices and quickly fix anything deficient', 'How to write malware', 'Who the attacker is', 'How to call the police'], 0),
-  M('Cybersecurity "systematically applies the correct knowledge and skills" and:', ['Ensures protective measures are properly implemented', 'Is done once only', 'Is only physical', 'Needs no people'], 0),
-  M('Cybersecurity protects information that has value to:', ['People and organizations', 'Only governments', 'Only hackers', 'Nobody'], 0),
-  M('"Security is necessary steps to protect a person or property from harm." Which is the slide\'s example?', ['Security for a home', 'Security for a phone', 'Security for a car', 'Security for a bank'], 0),
+  M('Attacks game: "SOP" could mean:', ['POS (Point of Sale) or SOP (Standard Operating Procedure)', 'POS (Point of Sale) or SOP (Security Operations Program)', 'SOP (Standard Operating Procedure) or OPS (Operations)', 'SOP (Security Operations Platform) or POS (Position)'], 0),
+  M('The note on the attacks game says the items are:', ['Attack-related, not necessarily attacks', 'Attacks, not necessarily successful ones', 'Controls, not necessarily effective ones', 'Vulnerabilities, not necessarily exploited ones'], 0),
+  M('A vulnerability found in vehicles would allow attackers to:', ['Remotely control the cars', 'Track the cars\' location', 'Unlock the cars remotely', 'Disable the cars\' alarms'], 0),
+  M('A vulnerability in home wireless networking equipment would allow attackers to:', ['Launch malicious software against any device on the home network', 'Read the Wi-Fi password of the home network', 'Slow down the home network', 'Block the home network from the Internet'], 0),
+  M('According to the slides, the next possible target for attackers could be:', ['Personal medical devices', 'Personal fitness trackers', 'Smart home assistants', 'Electronic voting machines'], 0),
+  M('"Car hacking" means:', ['Breaking into a car\'s electronic systems', 'Breaking into a car\'s navigation system only', 'Breaking into a car\'s entertainment system only', 'Stealing a car using a cloned key'], 0),
+  M('Stolen healthcare data can also be used for:', ['Billing fraud and purchasing drugs for resale', 'Billing fraud and blackmailing patients', 'Insurance fraud and selling to advertisers', 'Identity theft and publishing medical records'], 0),
+  M('Polling activity 1-1 asks whether, if warned of an attack in the next 15 minutes, you would know:', ['The steps to check the security on your devices and quickly fix anything deficient', 'The steps to back up your data and disconnect your devices', 'The steps to report the attack and contact the authorities', 'The steps to identify the attacker and block their address'], 0),
+  M('Cybersecurity "systematically applies the correct knowledge and skills" and:', ['Ensures protective measures are properly implemented', 'Ensures attacks are quickly detected', 'Ensures users are properly trained', 'Ensures policies are properly written'], 0),
+  M('Cybersecurity protects information that has value to:', ['People and organizations', 'Organizations only', 'Governments and organizations', 'People only'], 0),
+  M('"Security is necessary steps to protect a person or property from harm." Which is the slide\'s example?', ['Security for a home', 'Security for a business', 'Security for a person', 'Security for a nation'], 0),
 );
 LECT.k4.items.push(
   M('Productivity table: a company of 100 employees, 1 employee combating the attack, $25/hour, 48 hours to clean up — total lost salaries:', ['$4,066', '$17,050', '$28,333', '$220,000'], 0),
@@ -1701,43 +1733,43 @@ LECT.k4.items.push(
   M('Productivity table: 250 employees, 3 combating, 72 hours, $25/hour — total lost salaries:', ['$17,050', '$4,066', '$28,333', '$220,000'], 0),
   M('Productivity table: 500 employees, 5 combating, 80 hours, $30/hour — total lost salaries:', ['$28,333', '$17,050', '$220,000', '$4,066'], 0),
   M('Productivity table: 1,000 employees — total lost hours of productivity:', ['1293', '483', '300', '81'], 0),
-  M('What does the productivity table show?', ['The bigger the company, the more hours and salaries are lost after an attack', 'Small companies lose more money', 'Attacks save time', 'Salaries do not matter'], 0),
-  M('Identity thieves can file fictitious income tax returns in order to:', ['Receive the victim\'s tax refund', 'Pay the victim\'s taxes', 'Help the government', 'Cancel the victim\'s account'], 0),
-  M('Identity theft is usually motivated by:', ['Financial gain', 'Curiosity', 'Politics', 'Fame'], 0),
+  M('What does the productivity table show?', ['The bigger the company, the more hours and salaries are lost after an attack', 'The bigger the company, the fewer hours are lost per employee', 'The smaller the company, the more salary is lost per attack', 'The hourly salary matters more than the company size'], 0),
+  M('Identity thieves can file fictitious income tax returns in order to:', ['Receive the victim\'s tax refund', 'Reduce the victim\'s tax bill', 'Access the victim\'s bank account', 'Obtain the victim\'s tax records'], 0),
+  M('Identity theft is usually motivated by:', ['Financial gain', 'Revenge', 'Espionage', 'Political goals'], 0),
   M('"Laws protecting electronic data privacy" relate to which goal?', ['Avoiding legal consequences', 'Foiling cyberterrorism', 'Maintaining productivity', 'Preventing data theft'], 0),
   M('Air traffic control centers and water systems are listed as possible targets of:', ['Cyberterrorism', 'Shoulder surfing', 'Software piracy', 'Human error'], 0),
-  M('Cyberterrorism is intended to cause panic, provoke violence, or cause:', ['Financial catastrophe', 'Better security', 'Slower Internet', 'Software updates'], 0),
-  M('Acts of trespass can lead to:', ['Unauthorized real or virtual actions that let information gatherers enter premises or systems without permission', 'Better passwords', 'Faster networks', 'Legal licences'], 0),
-  M('Sensitive electronic equipment and power fluctuations:', ['The equipment is vulnerable and easily damaged or destroyed; controls can be applied to manage power quality', 'Equipment is never affected', 'Only printers are affected', 'Power fluctuations are rare'], 0),
-  M('Power irregularities are described as:', ['Commonplace', 'Impossible', 'Only in deserts', 'Only at night'], 0),
-  M('Loss of telephone, water, wastewater or trash pickup services can:', ['Affect an organization\'s ability to function', 'Never affect an organization', 'Only affect hackers', 'Improve security'], 0),
+  M('Cyberterrorism is intended to cause panic, provoke violence, or cause:', ['Financial catastrophe', 'Data theft', 'Service disruption', 'Political change'], 0),
+  M('Acts of trespass can lead to:', ['Unauthorized real or virtual actions that let information gatherers enter premises or systems without permission', 'Unauthorized real or virtual actions that damage premises or systems', 'Authorized actions that are misused to gather information', 'Unauthorized actions by employees that expose information by mistake'], 0),
+  M('Sensitive electronic equipment and power fluctuations:', ['The equipment is easily damaged; controls can be applied to manage power quality', 'The equipment is rarely damaged; controls are not needed', 'The equipment is easily damaged; no controls can prevent it', 'The equipment is protected by its design; controls are optional'], 0),
+  M('Power irregularities are described as:', ['Commonplace', 'Rare', 'Seasonal', 'Predictable'], 0),
+  M('Loss of telephone, water, wastewater or trash pickup services can:', ['Affect an organization\'s ability to function', 'Affect an organization\'s reputation only', 'Affect an organization\'s data integrity', 'Affect an organization\'s network security'], 0),
   M('Internet service, communications and power irregularities dramatically affect which part of CIA?', ['Availability', 'Confidentiality', 'Integrity', 'Privacy'], 0),
   M('ISP failures can considerably undermine:', ['The availability of information', 'The confidentiality of passwords', 'The integrity of hashes', 'Accountability'], 0),
 );
 LECT.k5.items.push(
-  M('Access is:', ['A subject or object\'s ability to use, manipulate, modify or affect another subject or object', 'A weakness', 'A loss', 'A threat'], 0),
+  M('Access is:', ['A subject or object\'s ability to use, manipulate, modify or affect another subject or object', 'A subject\'s permission to read or write an object', 'An object\'s availability to authorized subjects', 'A subject\'s identity verified by a control'], 0),
   M('Authorized users have ___ access; hackers must gain ___ access. ___ regulate this ability.', ['legal / illegal / Access controls', 'illegal / legal / Firewalls', 'full / partial / Policies', 'remote / local / Routers'], 0),
   M('A hacker attempting to break into an information system is an example of a(n):', ['Intentional attack', 'Unintentional attack', 'Passive attack', 'Indirect attack'], 0),
-  M('A direct attack is:', ['A hacker using a PC to break into a system; it originates from the threat itself', 'An attack from a compromised system', 'A lightning strike', 'Casually reading data'], 0),
-  M('Indirect attacks originate from:', ['A compromised system or resource that is malfunctioning or under the control of a threat', 'The threat itself directly', 'The firewall', 'The user\'s own PC only'], 0),
-  M('"Botnet" is slang for:', ['Robot network', 'Bottom network', 'Bot internet', 'Boot network'], 0),
-  M('A botnet can operate ___ and can be used to:', ['Autonomously or under the attacker\'s direct control / attack systems, steal user information or conduct DDoS attacks', 'Only manually / back up files', 'Only offline / print', 'Only at night / update software'], 0),
-  M('The word "exploit" can be used as:', ['A verb or a noun', 'Only a noun', 'Only a verb', 'An adjective only'], 0),
-  M('Exploits make use of:', ['Existing software tools or custom-made software components', 'Only hardware', 'Only paper', 'Only firewalls'], 0),
-  M('An exploit is described as a documented process to take advantage of a vulnerability or exposure, usually in software, that is:', ['Either inherent in the software or created by the attacker', 'Always created by the vendor', 'Only physical', 'Always patched'], 0),
+  M('A direct attack is:', ['A hacker using a PC to break into a system; it originates from the threat itself', 'A hacker using a compromised system to break into another system', 'A hacker physically entering the premises to access a system', 'A hacker attacking a system without any intermediary software'], 0),
+  M('Indirect attacks originate from:', ['A compromised system or resource that is malfunctioning or under the control of a threat', 'A compromised system that the attacker owns and operates', 'A system inside the organization that an insider controls', 'A system that is not connected to the Internet'], 0),
+  M('"Botnet" is slang for:', ['Robot network', 'Bot internet', 'Boot network', 'Bottom network'], 0),
+  M('A botnet can operate ___ and can be used to:', ['Autonomously or under the attacker\'s direct control / attack systems, steal information or conduct DDoS attacks', 'Only under the attacker\'s direct control / attack systems or conduct DDoS attacks', 'Only autonomously / steal information or send spam', 'Autonomously or under the victim\'s control / scan systems or collect data'], 0),
+  M('The word "exploit" can be used as:', ['A verb or a noun', 'A noun only', 'A verb only', 'A noun or an adjective'], 0),
+  M('Exploits make use of:', ['Existing software tools or custom-made software components', 'Existing software tools only', 'Custom-made software components only', 'Hardware tools or custom-made devices'], 0),
+  M('An exploit is described as a documented process to take advantage of a vulnerability or exposure, usually in software, that is:', ['Either inherent in the software or created by the attacker', 'Always inherent in the software', 'Always created by the attacker', 'Either created by the vendor or discovered by a researcher'], 0),
   M('"Illegal use of a system or information asset" and "a targeted solution to misuse a specific hole" define:', ['Exploit', 'Asset', 'Control', 'Risk'], 0),
   M('When an organization\'s information is stolen, it has suffered a:', ['Loss', 'Control', 'Safeguard', 'Vector'], 0),
   M('The entire set of controls and safeguards (policy, education, training & awareness, technology) an organization implements to protect an asset is its:', ['Protection profile or security posture', 'Risk appetite', 'Threat vector', 'Exposure'], 0),
-  M('A security program often also includes:', ['Managerial aspects — planning, personnel and subordinate programs', 'Only firewalls', 'Only antivirus', 'Only hardware'], 0),
+  M('A security program often also includes:', ['Managerial aspects — planning, personnel and subordinate programs', 'Technical aspects — firewalls, antivirus and encryption', 'Physical aspects — locks, guards and cameras', 'Legal aspects — contracts, licenses and audits'], 0),
   M('Organizations must minimize risk to match their:', ['Risk appetite', 'Threat vector', 'Exposure', 'Loss'], 0),
   M('"Any event or circumstance that has the potential to adversely affect operations and assets" is a:', ['Threat', 'Control', 'Asset', 'Loss'], 0),
   M('The term often used interchangeably with "threat" (though technically distinct) is:', ['Threat source', 'Threat vector', 'Exploit', 'Exposure'], 0),
   M('"Trespass or espionage" is a threat source; "external professional hacker like Kevin Mitnick" is a:', ['Threat agent', 'Vulnerability', 'Control', 'Asset'], 0),
   M('A lightning strike, hailstorm or tornado is a ___ that is part of the threat source "acts of God / acts of nature".', ['Threat agent', 'Vulnerability', 'Exploit', 'Control'], 0),
-  M('Kevin Mitnick was convicted of hacking into:', ['Phone systems', 'Banks only', 'Satellites', 'Cars'], 0),
+  M('Kevin Mitnick was convicted of hacking into:', ['Phone systems', 'Bank systems', 'Government systems', 'University systems'], 0),
   MS('Examples of vulnerabilities given in the slides: (choose ALL)', ['A flaw in a software package', 'An unprotected system port', 'An unlocked door', 'A firewall rule that blocks attacks', 'A strong password'], [0, 1, 2]),
-  M('Vulnerabilities that remain undiscovered are called:', ['Latent', 'Well-known', 'Exposed', 'Published'], 0),
-  M('A vulnerability is a potential weakness in:', ['An asset or its defensive control system(s)', 'Only people', 'Only the attacker', 'Only the risk'], 0),
+  M('Vulnerabilities that remain undiscovered are called:', ['Latent', 'Dormant', 'Hidden', 'Unknown'], 0),
+  M('A vulnerability is a potential weakness in:', ['An asset or its defensive control system(s)', 'An asset or its threat agent', 'A control or its policy', 'An attacker or their tools'], 0),
   M('Matching slide: "Something of value" = Asset, "Type of action with potential to cause harm" = Threat, "Person or element with power to carry out a threat" = ___.', ['Threat agent', 'Vulnerability', 'Exploit', 'Risk'], 0),
   M('"Flaw or weakness that allows a threat agent to bypass security" is:', ['Vulnerability', 'Threat', 'Asset', 'Exploit'], 0),
   M('Matching answer key (1-Threat 2-Threat agent 3-Vulnerability 4-Risk 5-Exploit 6-Asset): "A-4" means definition A is:', ['Risk', 'Asset', 'Exploit', 'Threat'], 0),
@@ -1746,50 +1778,50 @@ LECT.k5.items.push(
   M('A software package, Web site or data is a ___ asset; a person or computer system is a ___ asset.', ['logical / physical', 'physical / logical', 'risky / safe', 'internal / external'], 0),
 );
 LECT.k6.items.push(
-  M('Malware components are designed to damage, destroy, or:', ['Deny service to the target system', 'Speed up the system', 'Back up the system', 'Patch the system'], 0),
-  M('Which is listed in the slides as a deliberate software attack?', ['Logic bomb', 'Power sag', 'Shoulder surfing', 'Flood'], 0),
-  M('A macro virus is common in:', ['Word-processing documents, spreadsheets and database applications', 'BIOS chips only', 'Routers only', 'Printers only'], 0),
-  M('Viruses are "segments of code that perform malicious actions" and are:', ['Attached to existing programs', 'Independent programs', 'Hardware devices', 'Network cables'], 0),
-  M('Deliberate software attacks belong to the threat categories in Table 1-1 as:', ['Software attacks (viruses, worms, macros, DoS)', 'Forces of nature', 'Human error', 'Technical obsolescence'], 0),
-  M('A payload that installs on a system to allow remote penetration and control is carried by:', ['A virus or a worm', 'A firewall', 'A UPS', 'An SLA'], 0),
-  M('Ransomware offers a key to get access back:', ['For a fee', 'For free', 'After a reboot', 'From the vendor'], 0),
+  M('Malware components are designed to damage, destroy, or:', ['Deny service to the target system', 'Steal data from the target system', 'Take control of the target system', 'Hide inside the target system'], 0),
+  M('Which is listed in the slides as a deliberate software attack?', ['Logic bomb', 'Power sag', 'Hardware failure', 'Software bug'], 0),
+  M('A macro virus is common in:', ['Word-processing documents, spreadsheets and database applications', 'Operating-system files and boot sectors', 'E-mail attachments and web pages', 'Network shares and web servers'], 0),
+  M('Viruses are "segments of code that perform malicious actions" and are:', ['Attached to existing programs', 'Independent of existing programs', 'Embedded in hardware firmware', 'Hidden in network packets'], 0),
+  M('Deliberate software attacks belong to the threat categories in Table 1-1 as:', ['Software attacks (viruses, worms, macros, DoS)', 'Technical software failures (bugs, loopholes)', 'Compromises to intellectual property (piracy)', 'Deliberate acts of sabotage (destruction of systems)'], 0),
+  M('A payload that installs on a system to allow remote penetration and control is carried by:', ['A virus or a worm', 'A hoax or a Trojan', 'A logic bomb or a macro', 'A worm or a hoax'], 0),
+  M('Ransomware offers a key to get access back:', ['For a fee', 'For free after a deadline', 'After the user reports it', 'After the antivirus removes it'], 0),
 );
 { const L3 = LAB('Lab sheet 3 · Protocol & IP filters'), L2 = LAB('Lab sheet 2 · TCP & DNS'), LD = LAB('Lab · DNS'), L5 = LAB('Lab sheet 5 · Advanced filters & scans'), L6 = LAB('Lab sheet 6 · FTP');
 LECT.lab.items.push(
-  M('Where do you read the number of packets that match a filter?', ['Bottom right of the status bar ("Displayed")', 'Top left title bar', 'In the packet bytes pane', 'In Edit > Preferences'], 0, '', L3),
-  M('To get the MAC address of 192.168.56.1 you filter ip.addr == 192.168.56.1, then look in:', ['Ethernet II > Source (right-click > Copy > Value)', 'Internet Protocol > TTL', 'TCP > Window', 'Frame > Length'], 0, '', L3),
-  M('"Remove all ICMP packets" can be written as:', ['!icmp  or  not icmp', 'icmp == 0', 'no icmp', '-icmp'], 0, '', L3),
-  M('Filter for all traffic to and from the two web servers 104.22.55.228 and 172.67.27.10:', ['ip.addr == 104.22.55.228 or ip.addr == 172.67.27.10   (or ip.addr in {104.22.55.228 172.67.27.10})', 'ip.addr == 104.22.55.228 and ip.addr == 172.67.27.10', 'ip.src == 104.22.55.228', 'host 104.22.55.228'], 0, '', L3),
-  M('How do you find packets from the DNS server in lab sheet 3?', ['Filter dns, take the address that sends the responses and apply it as a filter (Apply as Filter > Selected)', 'Filter arp', 'Statistics > Protocol Hierarchy only', 'Filter tcp.port == 80'], 0, '', L3),
-  M('Why use "and" instead of "or" when combining two ip.addr conditions for two different servers?', ['You should use "or": "and" would require one packet to have both addresses', '"and" is always correct', 'There is no difference', '"or" is not allowed in Wireshark'], 0, '', L3),
+  M('Where do you read the number of packets that match a filter?', ['Bottom right of the status bar ("Displayed")', 'Bottom left of the status bar ("Packets")', 'Top of the packet list ("Count")', 'Statistics > Capture File Properties only'], 0, '', L3),
+  M('To get the MAC address of 192.168.56.1 you filter ip.addr == 192.168.56.1, then look in:', ['Ethernet II > Source', 'Internet Protocol > Source', 'Address Resolution Protocol > Sender', 'Frame > Interface'], 0, '', L3),
+  M('"Remove all ICMP packets" can be written as:', ['!icmp or not icmp', 'icmp == 0 or icmp == false', 'icmp != 1 or no icmp', '-icmp or except icmp'], 0, '', L3),
+  M('Filter for all traffic to and from the two web servers 104.22.55.228 and 172.67.27.10:', ['ip.addr == 104.22.55.228 or ip.addr == 172.67.27.10', 'ip.addr == 104.22.55.228 and ip.addr == 172.67.27.10', 'ip.src == 104.22.55.228 or ip.src == 172.67.27.10', 'ip.dst == 104.22.55.228 and ip.dst == 172.67.27.10'], 0, '', L3),
+  M('How do you find packets from the DNS server in lab sheet 3?', ['Filter dns, take the address that sends the responses and apply it as a filter', 'Filter dns, take the address that sends the queries and apply it as a filter', 'Filter udp.port == 53 and take the destination of the first packet', 'Filter ip.addr == 8.8.8.8 and read the responses'], 0, '', L3),
+  M('Why use "and" instead of "or" when combining two ip.addr conditions for two different servers?', ['You should use "or": "and" would require one packet to have both addresses', 'You should use "and": "or" would show packets with either address', 'Both work the same for ip.addr conditions', 'You should use "||" because "or" is not a Wireshark operator'], 0, '', L3),
 
-  M('How many SYNs were sent on TCP port 80, not counting SYN/ACKs? The filter is:', ['tcp.flags.ack == 0 and tcp.port == 80', 'tcp.flags.syn == 1 and tcp.flags.ack == 1', 'tcp.port == 80', 'http'], 0, '', L2),
-  M('To find the busiest TCP connection and its client port:', ['Statistics > Conversations > TCP, then sort by Packets', 'Analyze > Decode As', 'View > Time display format', 'Capture > Interfaces'], 0, '', L2),
-  M('The number shown on the TCP tab ("TCP · 11") is:', ['The number of unique TCP connections (conversations)', 'The number of SYN packets', 'The number of errors', 'The port number'], 0, '', L2),
+  M('How many SYNs were sent on TCP port 80, not counting SYN/ACKs? The filter is:', ['tcp.flags.ack == 0 and tcp.port == 80', 'tcp.flags.syn == 1 and tcp.port == 80', 'tcp.flags.syn == 1 and tcp.flags.ack == 1 and tcp.port == 80', 'tcp.flags.ack == 1 and tcp.port == 80'], 0, '', L2),
+  M('To find the busiest TCP connection and its client port:', ['Statistics > Conversations > TCP, then sort by Packets', 'Statistics > Endpoints > TCP, then sort by Packets', 'Statistics > Conversations > IPv4, then sort by Bytes', 'Analyze > Follow > TCP Stream, then read the port'], 0, '', L2),
+  M('The number shown on the TCP tab ("TCP · 11") is:', ['The number of unique TCP connections (conversations)', 'The number of TCP packets in the capture', 'The number of TCP ports in use', 'The number of TCP SYN packets'], 0, '', L2),
 
-  M('How do you find the address of the DNS server?', ['Filter dns, then read the Destination address of the first query', 'Filter arp', 'Filter tcp.flags.syn == 1', 'Look at the MAC address'], 0, '', LD),
-  M('dns.flags.response == 0 can also be written as:', ['dns.flags.response == false', 'dns.flags.response == true', 'dns.query == 1', 'dns.response == none'], 0, '', LD),
-  M('Packet 1 asks for www.tryhackme.com. To find the third resolved address you:', ['Open the response packet (packet 3), expand the Answers, right-click the third address > Copy > Value', 'Look at packet 1 only', 'Use Statistics > Endpoints', 'Filter arp'], 0, '', LD),
-  M('"How long will this record be stored in the client cache?" — the field to read is:', ['Time to live (TTL) of the answer, in seconds', 'Window size', 'Frame length', 'Sequence number'], 0, '', LD),
-  M('"Which packet has the most Answer RRs?" — the method is:', ['Right-click Answer RRs > Apply as Column, then sort that column', 'Filter dns.count', 'Statistics > IO Graph', 'Follow TCP stream'], 0, '', LD),
+  M('How do you find the address of the DNS server?', ['Filter dns, then read the Destination address of the first query', 'Filter dns, then read the Source address of the first query', 'Filter arp, then read the Target address of the first request', 'Filter udp, then read the Destination address of the first packet'], 0, '', LD),
+  M('dns.flags.response == 0 can also be written as:', ['dns.flags.response == false', 'dns.flags.response == true', 'dns.flags.response != 1', 'dns.flags.query == 0'], 0, '', LD),
+  M('Packet 1 asks for www.tryhackme.com. To find the third resolved address you:', ['Open the response packet, expand the Answers, right-click the third address > Copy > Value', 'Open the query packet, expand the Queries, right-click the third name > Copy > Value', 'Open the response packet, expand the Authoritative nameservers, copy the third entry', 'Open Statistics > Resolved Addresses and copy the third entry'], 0, '', LD),
+  M('"How long will this record be stored in the client cache?" — the field to read is:', ['Time to live (TTL) of the answer, in seconds', 'Time to live (TTL) of the IP header, in hops', 'Time since reference of the frame, in seconds', 'Transaction ID of the DNS answer'], 0, '', LD),
+  M('"Which packet has the most Answer RRs?" — the method is:', ['Right-click Answer RRs > Apply as Column, then sort that column', 'Right-click Answer RRs > Apply as Filter, then count the packets', 'Statistics > DNS, then read the maximum Answer RRs', 'Filter dns.count.answers > 1, then read the first packet'], 0, '', LD),
 
-  M('Open ports on the scanned server are found by filtering the server\'s SYN/ACKs:', ['tcp.flags.syn == 1 and tcp.flags.ack == 1', 'tcp.flags.syn == 1 and tcp.flags.ack == 0', 'tcp.flags.reset == 1', 'tcp.completeness == 1'], 0, '', L5),
-  M('To find the IP of the machine doing the stealth (SYN) scan, first filter:', ['tcp.completeness == 35', 'tcp.completeness == 7', 'tcp.completeness == 37', 'arp'], 0, '', L5),
-  M('Closed ports (server rejects the connection) can be found with:', ['tcp.completeness == 37 and tcp.flags.reset == 1 (977)  or  tcp.flags.reset == 1 and tcp.flags.ack == 1 (97)', 'tcp.completeness == 7', 'tcp.flags.syn == 1 and tcp.flags.ack == 1', 'tcp.window_size_value == 1024'], 0, '', L5),
-  M('"Filtered attempt" (completeness = 1) means:', ['The server filters the requests with a firewall: only the SYN is seen', 'A full connection', 'An open port', 'A closed port with RST'], 0, '', L5),
-  M('"Closed port" (completeness 37) sequence on the lab sheet:', ['SYN + RST/ACK', 'SYN + SYN/ACK + ACK', 'SYN + SYN/ACK + RST', 'SYN only'], 0, '', L5),
-  M('"Full handshake" means:', ['A successful connection between client and server: SYN + SYN/ACK + ACK', 'Checking an open port without a connection', 'A rejected connection', 'A filtered request'], 0, '', L5),
-  M('"Stealth scan / half open" means:', ['Checking for an open port without wanting a full connection: SYN + SYN/ACK + RST', 'A full connection', 'A closed port', 'A firewall drop'], 0, '', L5),
-  M('To find the lowest and highest open port you go to:', ['Statistics > Conversations > TCP, sort "Port B"', 'Analyze > Expert info', 'File > Export objects', 'Edit > Find packet'], 0, '', L5),
-  M('How do you build the window-size filter quickly?', ['Right-click the Window field > Apply as Filter > Selected', 'Type window', 'Statistics > Summary', 'Go > Next packet'], 0, '', L5),
-  M('The difference between "contains" and "matches":', ['contains = exact text, case-sensitive; matches = regular expression, case-insensitive', 'They are the same', 'contains uses regex', 'matches is only for numbers'], 0, '', L5),
+  M('Open ports on the scanned server are found by filtering the server\'s SYN/ACKs:', ['tcp.flags.syn == 1 and tcp.flags.ack == 1', 'tcp.flags.syn == 1 and tcp.flags.ack == 0', 'tcp.flags.reset == 1 and tcp.flags.ack == 1', 'tcp.flags.ack == 1 and tcp.flags.fin == 0'], 0, '', L5),
+  M('To find the IP of the machine doing the stealth (SYN) scan, first filter:', ['tcp.completeness == 35', 'tcp.completeness == 7', 'tcp.completeness == 37', 'tcp.completeness == 1'], 0, '', L5),
+  M('Closed ports (server rejects the connection) can be found with:', ['tcp.completeness == 37 and tcp.flags.reset == 1 or tcp.flags.reset == 1 and tcp.flags.ack == 1', 'tcp.completeness == 35 and tcp.flags.reset == 1', 'tcp.completeness == 7 and tcp.flags.ack == 1', 'tcp.completeness == 1 and tcp.flags.syn == 1'], 0, '', L5),
+  M('"Filtered attempt" (completeness = 1) means:', ['The server filters the requests with a firewall: only the SYN is seen', 'The server rejects the request: SYN and RST are seen', 'The server accepts the request: SYN and SYN/ACK are seen', 'The client cancels the request: SYN and FIN are seen'], 0, '', L5),
+  M('"Closed port" (completeness 37) sequence on the lab sheet:', ['SYN + RST/ACK', 'SYN + SYN/ACK + RST', 'SYN + SYN/ACK + ACK', 'SYN + FIN/ACK'], 0, '', L5),
+  M('"Full handshake" means:', ['A successful connection: SYN + SYN/ACK + ACK', 'A half-open connection: SYN + SYN/ACK + RST', 'A rejected connection: SYN + RST/ACK', 'A filtered connection: SYN only'], 0, '', L5),
+  M('"Stealth scan / half open" means:', ['Checking for an open port without a full connection: SYN + SYN/ACK + RST', 'Checking for an open port with a full connection: SYN + SYN/ACK + ACK', 'Checking for a closed port: SYN + RST/ACK', 'Checking for a filtered port: SYN only'], 0, '', L5),
+  M('To find the lowest and highest open port you go to:', ['Statistics > Conversations > TCP, sort "Port B"', 'Statistics > Endpoints > TCP, sort "Port"', 'Statistics > Conversations > IPv4, sort "Packets"', 'Analyze > Expert Information, sort "Port"'], 0, '', L5),
+  M('How do you build the window-size filter quickly?', ['Right-click the Window field > Apply as Filter > Selected', 'Right-click the Window field > Apply as Column', 'Right-click the Window field > Prepare as Filter > Not Selected', 'Right-click the Window field > Copy > Value'], 0, '', L5),
+  M('The difference between "contains" and "matches":', ['contains = exact text, case-sensitive; matches = regular expression, case-insensitive', 'contains = exact text, case-insensitive; matches = regular expression, case-sensitive', 'contains = regular expression; matches = exact text', 'contains = substring; matches = whole field only'], 0, '', L5),
 
-  M('Filter to see every username the attacker typed:', ['ftp.request.command == USER', 'ftp.response.code == 230', 'ftp.request.command == PASS', 'tcp.port == 20'], 0, '', L6),
-  M('Filter that shows the FTP banner (server version):', ['ftp.response.code == 220', 'ftp.response.code == 530', 'ftp.request.command == USER', 'http'], 0, '', L6),
-  M('The first login attempt is in packet 81. To see the password tried on that connection you:', ['Right-click > Follow > TCP Stream (or filter tcp.stream eq N) and read the PASS command', 'Filter arp', 'Open Statistics > Endpoints', 'Look at the MAC address'], 0, '', L6),
-  M('Another filter for successful logins (besides the response code):', ['ftp.response.arg == "Login successful."', 'ftp.response.arg == "Login incorrect."', 'ftp.request.arg == CHRIS', 'ftp.response.code == 530'], 0, '', L6),
-  M('Filter to count login attempts with username CHRIS:', ['ftp.request.command == USER and ftp.request.arg == CHRIS', 'ftp.response.code == 230', 'ftp contains chris (only)', 'tcp.port == 21'], 0, '', L6),
-  M('The filter for "Login incorrect" messages:', ['ftp.response.arg == "Login incorrect."  (code 530)', 'ftp.response.code == 230', 'ftp.response.code == 220', 'ftp.request.command == PASS'], 0, '', L6),
+  M('Filter to see every username the attacker typed:', ['ftp.request.command == USER', 'ftp.request.command == PASS', 'ftp.request.arg == USER', 'ftp.response.code == 331'], 0, '', L6),
+  M('Filter that shows the FTP banner (server version):', ['ftp.response.code == 220', 'ftp.response.code == 230', 'ftp.response.code == 530', 'ftp.response.code == 331'], 0, '', L6),
+  M('The first login attempt is in packet 81. To see the password tried on that connection you:', ['Right-click > Follow > TCP Stream and read the PASS command', 'Right-click > Follow > UDP Stream and read the PASS command', 'Right-click > Apply as Filter and read the USER command', 'Right-click > Copy > Value and read the response code'], 0, '', L6),
+  M('Another filter for successful logins (besides the response code):', ['ftp.response.arg == "Login successful."', 'ftp.response.arg == "Login incorrect."', 'ftp.response.arg == "User logged in."', 'ftp.request.arg == "Login successful."'], 0, '', L6),
+  M('Filter to count login attempts with username CHRIS:', ['ftp.request.command == USER and ftp.request.arg == CHRIS', 'ftp.request.command == PASS and ftp.request.arg == CHRIS', 'ftp.response.code == 530 and ftp.request.arg == CHRIS', 'ftp.request.arg == CHRIS and ftp.response.code == 230'], 0, '', L6),
+  M('The filter for "Login incorrect" messages:', ['ftp.response.arg == "Login incorrect." (code 530)', 'ftp.response.arg == "Login incorrect." (code 230)', 'ftp.response.arg == "Login failed." (code 530)', 'ftp.request.arg == "Login incorrect." (code 331)'], 0, '', L6),
 );
 }
 /* remove questions that depend on the specific lab capture (counts, packet numbers, IPs found, usernames tried) */
@@ -2150,7 +2182,7 @@ function bootCY() {
         tb.append(h('tr', {}, h('td', {}, h('a', { href }, ln)), h('td', {}, name), h('td', { class: 'mono' }, String(ids.length)), h('td', {}, h('div', { class: 'pbar' }, h('i', { style: `width:${cov}%` })), h('span', { class: 'small muted' }, `${done.length} (${cov}%)`)), h('td', { class: 'mono ' + (pct == null ? '' : pct >= 80 ? 'pgood' : pct >= 60 ? 'pmid' : 'pbad') }, pct == null ? '—' : pct + '%'))); };
       LK.forEach(k => row('#' + k, LECT[k].ln, LECT[k].name, LECT[k].items.filter(x => x.ess)));
       row('#mock', 'Mock', 'Mock MCQ exam', MOCK.qs.flatMap(q => q.items));
-      sec.append(h('h2', {}, 'Your progress'), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
+      sec.append(h('h2', {}, 'Your progress'), h('div', { class: 'ctl' }, resetBtn(null, '🔄 Clear ALL my answers (start the whole page again)')), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
       sec.append(h('h2', {}, 'How to use it'), h('ol', {}, h('li', { html: 'Read each lecture in <b>📖 Explanation</b>: the slides exactly as given, with 💡 a simple explanation under each one.' }), h('li', { html: 'Then do its <b>Questions</b>: every question has an explanation after you answer.' }), h('li', { html: 'Do the <b>Labs</b> page: the filters and the answers of every Wireshark lab sheet.' }), h('li', { html: 'Finish with the <b>Mixed review</b> and the <b>Mock MCQ exam</b> with the clock.' }), h('li', { html: 'Anything you get wrong goes to the <b>Mistakes notebook</b>.' })));
     } else if (id === 'learn-ws') {
       sec.append(headEl('Cyber Security · labs', 'Wireshark filters cheat sheet', 'Every filter from the lab sheets: what it does, when to use it, and an example.'));
@@ -2160,6 +2192,7 @@ function bootCY() {
       LectureText(sec, id.slice(6));
     } else if (L) {
       sec.append(headEl(L.ln === 'Labs' ? 'Labs · Cyber Security' : `${L.ln} · Cyber Security`, L.name, `${L.items.length} questions. Covers: ${L.covers}.`));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(L.items)));
       Practice(sec, L.items, PMG);
 
     } else if (id === 'all') {
@@ -2168,6 +2201,7 @@ function bootCY() {
       sec.append(h('div', { class: 'ctl' }, h('button', { class: 'btn primary', type: 'button', onclick: go }, 'Give me 20 new questions')), area); go();
     } else if (id === 'mock') {
       sec.append(headEl('Before the exam', MOCK.title, MOCK.sub));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(MOCK.qs.flatMap(q => q.items), '🔄 Clear my mock-exam answers')));
       Paper(sec, MOCK);
     } else if (id === 'mistakes') {
       sec.append(headEl('Review', 'Mistakes notebook', 'Every question you got wrong, in one place. A question leaves after you answer it right twice.'));

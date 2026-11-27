@@ -339,6 +339,19 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 .rail .nav .ln{color:#E4BFCA}
 .rail .nav .ck{color:var(--ngu-green)} .rail .nav a.cur .ck{color:#1C2A1A}
 .rail .nav .grp{color:var(--ngu-cream);letter-spacing:.3em}
+.qtabwrap{margin-top:28px;border-top:2px solid var(--line,#e5d9dc);padding-top:14px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:6px 0}
+@media(max-width:600px){.qtabs button{padding:7px 11px;font-size:13px}}
+.qtabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.qtabs button.on{background:var(--ngu,#7a0c2e);border-color:var(--ngu,#7a0c2e);color:#fff}
+.nav details.navg{margin:2px 0}
+.nav details.navg>summary.grp{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;margin:4px 0 0;border-radius:8px;user-select:none}
+.nav details.navg>summary.grp::-webkit-details-marker{display:none}
+.nav details.navg>summary.grp::before{content:'▸';font-size:11px;transition:transform .15s}
+.nav details.navg[open]>summary.grp::before{transform:rotate(90deg)}
+.nav details.navg>summary.grp:hover{background:rgba(255,255,255,.08)}
+.nav details.navg>summary .gn{margin-left:auto;font-size:10px;opacity:.6;letter-spacing:0}
+.nav details.navg>a{margin-left:10px}
 @media (max-width:860px){.topbar{background:var(--ngu);border-bottom:3px solid var(--ngu-green)}.topbar .brand{color:#fff}}
 .btn,.chip,.whyb{border-radius:6px}
 .box{border-left:5px solid var(--accent)}
@@ -530,8 +543,8 @@ svg.dgm{display:block;width:100%;max-width:640px;height:auto;color:var(--ink)}
   const CAN_SYNC = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === 'localhost' || window.SYNC_FORCE;
   const SDK = window.SYNC_SDK || 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
   const NOTES = 'study-notes';
-  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html' };
-  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', home: 'Front page' };
+  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html', cy: 'cy.html', nw: 'nw.html' };
+  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', cy: 'Cyber Security', nw: 'Computer Networks', home: 'Front page' };
   const LS = window.localStorage;
   const set0 = Storage.prototype.setItem, rem0 = Storage.prototype.removeItem;
   const raw = (k, d) => { try { const v = LS.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -794,6 +807,21 @@ const shuffle = (a, seed) => { const r = a.slice(); let s = seed || Math.random(
 const GREEK = { 'λ': 'lambda', 'σ': 'sigma', 'η': 'eta', 'α': 'alpha', 'β': 'beta', 'ε': 'epsilon', 'θ': 'theta', 'μ': 'mu' };
 const norm = t => String(t).normalize('NFKD').toLowerCase().replace(/[λσηαβεθμ]/g, c => GREEK[c]).replace(/[^a-z0-9]+/g, '');
 
+
+/* ---------- 🔄 Clear answers (shared by every subject page) ---------- */
+function clearAnswers(items) {
+  const ids = items ? new Set(items.map(x => x.id)) : null;
+  const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  keys.forEach(k => { if (!k.startsWith(SP)) return; const r = k.slice(SP.length); if (/-pen$/.test(r)) return;
+    if (!ids) { if (/^(mistakes|rightcount|prog|clock-)/.test(r) || /-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/.test(r)) localStorage.removeItem(k); return; }
+    const m = r.match(/^(.*?)-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/); if (m && ids.has(m[1])) localStorage.removeItem(k); });
+  if (ids) { const p = store.get('prog', {}); ids.forEach(i => delete p[i]); store.set('prog', p);
+    store.set('mistakes', store.get('mistakes', []).filter(x => !ids.has(x))); const rc = store.get('rightcount', {}); ids.forEach(i => delete rc[i]); store.set('rightcount', rc); }
+  badge();
+}
+function resetBtn(items, label, after) { const b = h('button', { class: 'btn ghost resetb', type: 'button' }, label || '🔄 Clear my answers and solve again');
+  b.onclick = () => { if (!confirm(items ? 'Clear your saved answers for these questions? Your score and progress for them are cleared too, so you can solve them again from zero.' : 'Clear ALL your saved answers on this whole page?')) return; clearAnswers(items); if (after) after(); else location.reload(); }; return b; }
+
 /* ---------- item constructors (used by os_data.js) ---------- */
 const M = (q, opts, a, why, extra) => Object.assign({ t: 'mc', q, opts, a, why }, extra || {});
 const MS = (q, opts, a, why, extra) => Object.assign({ t: 'ms', q, opts, a, why }, extra || {});
@@ -804,6 +832,9 @@ const W = (kind, q, model, points, extra) => Object.assign({ t: 'write', kind, q
 const DIFF = (a, b, rows, extra) => ({ t: 'diff', kind: 'Differentiate', q: `Differentiate between <b>${a}</b> and <b>${b}</b>.`, a, b, rows, extra });
 const MATCH = (q, pairs) => ({ t: 'match', q, pairs });
 const ORD = (q, steps, why) => ({ t: 'order', q, steps, why });
+/* drag & drop: DD(q, buckets, [[chip, bucketIndex], ...], why) · DDO(q, steps, why) = drag the steps into the right order */
+const DD = (q, cats, items, why) => ({ t: 'dd', q, cats, items, why });
+const DDO = (q, steps, why) => ({ t: 'dd', q, cats: steps.map((_, i) => String(i + 1)), items: steps.map((s, i) => [s, i]), why, ord: 1 });
 const NUM = (q, ans, model, unit, extra) => Object.assign({ t: 'num', q, ans, model, unit }, extra || {});
 const SCH = (alg, procs, opts = {}) => ({ t: 'sched', alg, procs, ...opts });
 const LABEL = (q, dg, acc, why) => ({ t: 'label', q, dg, acc, why });
@@ -831,7 +862,7 @@ function diagramSVG(dg) {
 /* ---------- marks ---------- */
 function marksOf(it) {
   if (it.marks != null) return it.marks;
-  return { mc: 1, ms: 1, tf: 1, fill: it.acc ? it.acc.length : 1, write: it.points ? it.points.length : 2, diff: it.rows ? Math.min(4, it.rows.length) : 3, match: Math.ceil((it.pairs || []).length / 2), order: 2, label: Math.ceil((it.acc || []).length / 2), num: 2, sched: 6 }[it.t] || 1;
+  return { mc: 1, ms: 1, tf: 1, fill: it.acc ? it.acc.length : 1, write: it.points ? it.points.length : 2, diff: it.rows ? Math.min(4, it.rows.length) : 3, match: Math.ceil((it.pairs || []).length / 2), order: 2, label: Math.ceil((it.acc || []).length / 2), num: 2, sched: 6, dd: Math.max(1, Math.ceil((it.items || []).length / 2)) }[it.t] || 1;
 }
 
 /* ---------- mistakes ---------- */
@@ -984,6 +1015,33 @@ function Item(host, it, num, mode, onScore) {
     api.grade = () => { let ok = 0; sels.forEach((s, i) => { const good = s.value !== '' && it.pairs[+s.value][1] === it.pairs[i][1]; s.classList.toggle('good', good); s.classList.toggle('bad', !good); if (good) ok++; }); const g = Math.round(max * ok / sels.length * 2) / 2; show(ok === sels.length, `<b>${ok} of ${sels.length} right.</b> ${it.pairs.map((p, i) => `${i + 1} → ${letters[right.findIndex(r => r.i === i)]}`).join(' · ')}`); result(g, ok === sels.length); };
     b.onclick = () => api.grade();
   }
+  else if (it.t === 'dd') {
+    card.append(h('div', { class: 'oqt', html: it.q + ` <span class="muted">(${it.ord ? 'drag the steps into the boxes in the right order' : 'drag each card into the right box'} — or tap a card, then tap a box)</span>` }));
+    const key = `${id}-dd`; const saved = store.get(key, {}); let sel = null;
+    const order = shuffle(it.items.map((_, i) => i), (id || 'z').split('').reduce((a, c) => a * 7 + c.charCodeAt(0), 3) & 0xffff);
+    const bank = h('div', { class: 'ddbank' }); const boxes = it.cats.map((c, ci) => h('div', { class: 'ddbox' + (it.ord ? ' ddord' : ''), 'data-c': ci }, h('div', { class: 'ddcap', html: it.ord ? c + '.' : c }), h('div', { class: 'ddin' })));
+    const chips = {};
+    const place = (i, ci) => { const ch = chips[i]; if (ci == null) bank.append(ch); else boxes[ci].lastChild.append(ch); const sv = store.get(key, {}); if (ci == null) delete sv[i]; else sv[i] = ci; store.set(key, sv); };
+    const pick = i => { if (card.dataset.done) return; if (sel === i) { chips[i].classList.remove('sel'); sel = null; return; } if (sel != null) chips[sel].classList.remove('sel'); sel = i; chips[i].classList.add('sel'); };
+    order.forEach(i => { const ch = h('div', { class: 'ddchip', draggable: 'true', html: it.items[i][0], 'data-i': i }); chips[i] = ch;
+      ch.addEventListener('click', e => { e.stopPropagation(); const bx = ch.parentNode && ch.parentNode.parentNode; if (sel != null && sel !== i && bx && bx.dataset && bx.dataset.c != null) { drop(+bx.dataset.c); return; } if (sel != null && sel !== i && ch.parentNode === bank && chips[sel].parentNode !== bank) { drop(null); return; } pick(i); });
+      ch.addEventListener('dragstart', e => { if (card.dataset.done) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', String(i)); sel = i; ch.classList.add('sel'); });
+      ch.addEventListener('dragend', () => ch.classList.remove('sel')); bank.append(ch); });
+    const drop = ci => { if (sel == null || card.dataset.done) return; const i = sel; chips[i].classList.remove('sel'); sel = null;
+      if (it.ord && ci != null) { const cur = boxes[ci].lastChild.firstChild; if (cur && cur !== chips[i]) place(+cur.dataset.i, null); }
+      place(i, ci); };
+    boxes.forEach((b, ci) => { b.addEventListener('click', () => drop(ci)); b.addEventListener('dragover', e => { e.preventDefault(); b.classList.add('over'); }); b.addEventListener('dragleave', () => b.classList.remove('over')); b.addEventListener('drop', e => { e.preventDefault(); b.classList.remove('over'); drop(ci); }); });
+    bank.addEventListener('click', () => drop(null)); bank.addEventListener('dragover', e => e.preventDefault()); bank.addEventListener('drop', e => { e.preventDefault(); drop(null); });
+    Object.entries(saved).forEach(([i, ci]) => { if (chips[i] && boxes[ci]) boxes[ci].lastChild.append(chips[i]); });
+    const b = h('button', { class: 'btn primary', type: 'button' }, 'Check'); const rs = h('button', { class: 'btn', type: 'button' }, 'Start again');
+    rs.onclick = () => { delete card.dataset.done; fb.hidden = true; store.set(key, {}); order.forEach(i => { chips[i].classList.remove('good', 'bad'); bank.append(chips[i]); }); };
+    card.append(h('div', { class: 'ddwrap' + (it.ord ? ' isord' : '') }, h('div', { class: 'ddboxes' }, ...boxes), h('div', { class: 'ddbanklbl small muted' }, 'Cards:'), bank), ...(mode === 'practice' ? [h('div', { class: 'ctl' }, b, rs)] : []), fb);
+    api.grade = () => { if (card.dataset.done) return; card.dataset.done = 1; let ok = 0; const n = it.items.length;
+      it.items.forEach((x, i) => { const p = chips[i].parentNode.parentNode; const ci = p && p.dataset ? p.dataset.c : undefined; const good = ci != null && it.cats[+ci] === it.cats[x[1]]; chips[i].classList.toggle('good', good); chips[i].classList.toggle('bad', !good); if (good) ok++; });
+      const all = ok === n; const ans = it.ord ? `<ol>${it.items.map(x => `<li>${x[0]}</li>`).join('')}</ol>` : `<ul>${it.cats.map((c, ci) => `<li><b>${c}:</b> ${it.items.filter(x => x[1] === ci).map(x => x[0]).join(' · ') || '—'}</li>`).join('')}</ul>`;
+      show(all, `<b>${all ? 'All correct.' : `${ok} of ${n} in the right place.`}</b> The answer:${ans}${it.why || ''}`); result(all ? max : Math.round(max * ok / n * 2) / 2, all); };
+    b.onclick = () => api.grade();
+  }
   else if (it.t === 'order') {
     card.append(h('div', { class: 'oqt', html: it.q + ' <span class="muted">(write 1 for the first step)</span>' }));
     const sh = shuffle(it.steps.map((s, i) => ({ s, i })), (id || 'y').length * 31 + 3);
@@ -1077,7 +1135,7 @@ const WKINDS = ['Define', 'What happens if', 'Advantages & disadvantages', 'Give
 const groupOf = x => x.t === 'write' ? (WKINDS.includes(x.kind) ? x.kind : 'write') : x.t;
 function Practice(host, items, opts = {}) {
   const gof = opts.groupOf || groupOf; const TT = Object.assign({}, PART_TITLE, opts.titles || {});
-  const order = opts.order || ['mc', 'ms', 'tf', 'fill', 'match', 'order', 'label', 'Define', 'write', 'diff', 'What happens if', 'Advantages & disadvantages', 'Give an example', 'Find the mistake', 'Trace the code', 'num', 'sched'];
+  const order = opts.order || ['mc', 'ms', 'tf', 'fill', 'match', 'dd', 'order', 'label', 'Define', 'write', 'diff', 'What happens if', 'Advantages & disadvantages', 'Give an example', 'Find the mistake', 'Trace the code', 'num', 'sched'];
   let letter = 0;
   order.forEach(t => {
     const its = items.filter(x => gof(x) === t); if (!its.length) return;
@@ -1149,6 +1207,11 @@ function bootOS() {
   PAPERS.forEach(p => p.qs.forEach((q, qi) => q.items.forEach((it, i) => it.id = it.id || `${p.id}-${qi}-${i}`)));
   const REG0 = {};
   const REG = REG0; [...Object.values(LECT).flatMap(L => L.items), ...ALLX, ...PAPERS.flatMap(p => p.qs.flatMap(q => q.items))].forEach(it => REG[it.id] = it);
+  // mix the options once per question (same order every visit, so saved answers stay valid)
+  Object.values(REG).forEach(it => { if (!it || !['mc', 'ms'].includes(it.t) || it._sh || !it.opts || it.opts.some(o => /all of the above|none of the above|both a and b|a and b/i.test(o))) return;
+    const seed = String(it.id).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0x7fffffff, 17) || 1;
+    const perm = shuffle(it.opts.map((_, i) => i), seed); it.opts = perm.map(i => it.opts[i]);
+    it.a = it.t === 'ms' ? it.a.map(x => perm.indexOf(x)).sort((x, y) => x - y) : perm.indexOf(it.a); it._sh = 1; });
   // one-time clean-up: written questions were wrongly added to the notebook while ticking (bug fixed)
   if (!store.get('fix-written-1', false)) { const m0 = store.get('mistakes', []); const m1 = m0.filter(x => !REG[x] || !['write', 'diff'].includes(REG[x].t)); if (m1.length !== m0.length) store.set('mistakes', m1); store.set('fix-written-1', true); }
 
@@ -1189,7 +1252,7 @@ function bootOS() {
       Object.entries(LECT).forEach(([k, L]) => row('#' + k, L.ln, L.name, L.items));
       row('#all', 'Mix', 'Mixed review', ALLX);
       PAPERS.forEach(P => row('#' + P.id, P.ln, P.title, P.qs.flatMap(q => q.items)));
-      sec.append(h('h2', {}, 'Your progress'), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
+      sec.append(h('h2', {}, 'Your progress'), h('div', { class: 'ctl' }, resetBtn(null, '🔄 Clear ALL my answers (start the whole page again)')), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
       sec.append(h('h2', {}, 'How to use it'), h('ol', {}, h('li', { html: 'Do the lectures in order. Each lecture page has <b>all question types</b> on that lecture. Choices and blanks are marked as soon as you answer.' }), h('li', { html: 'For written questions, write first (on the page, on paper, or with the pencil), then open the model answer and tick the points you wrote.' }), h('li', { html: 'Then do the <b>Mixed review</b>, <b>All definitions</b> and <b>All differences</b>: they put the six lectures together.' }), h('li', { html: 'Before the midterm, take <b>Quiz A, B and C</b> with the clock (each has different questions), then the <b>Mock Midterm</b> 2–3 days before the exam. Use the ✎ pencil button to write answers by hand, like in the exam.' }), h('li', { html: 'Anything you get wrong goes to the <b>Mistakes notebook</b>. It leaves after you get it right twice.' })));
       sec.append(h('div', { class: 'box' }, h('div', { class: 'bt' }, 'Typing tips'), h('p', { class: 'small', html: 'Blanks accept the usual spellings (e.g. "ROM" or "EPROM"). Capital letters and spaces do not matter.' })));
     } else if (id.startsWith('learn-')) {
@@ -1197,9 +1260,7 @@ function bootOS() {
       LectureText(sec, id.slice(6));
     } else if (L) {
       sec.append(headEl(`Lecture ${L.ln.slice(1)} · CSAI 350 Operating Systems`, L.name, `${L.items.length} questions. Covers: ${L.covers}.`));
-      const bReset = h('button', { class: 'btn ghost', type: 'button' }, 'Clear my answers on this lecture and start again');
-      bReset.onclick = () => { if (!confirm('Clear all your answers on this lecture? (Your progress numbers and Mistakes notebook stay.)')) return; const ids = new Set(L.items.map(x => SP + x.id + '-')); Object.keys(localStorage).filter(k => [...ids].some(p => k.startsWith(p)) && !/-pen$/.test(k)).forEach(k => localStorage.removeItem(k)); render(id); };
-      sec.append(h('div', { class: 'ctl' }, bReset, h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(L.items), h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
       Practice(sec, L.items);
     } else if (id === 'all') {
       sec.append(headEl('All lectures together', 'Mixed review', 'Questions that connect several lectures, then a random shuffle of everything.'));
@@ -1217,6 +1278,7 @@ function bootOS() {
       SchedLab(sec);
     } else if (P) {
       sec.append(headEl('Quiz before the midterm', P.title, P.sub));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(P.qs.flatMap(q => q.items), '🔄 Clear my answers on this paper')));
       Paper(sec, P);
     } else if (id === 'mistakes') {
       sec.append(headEl('Review', 'Mistakes notebook', 'Every question you got wrong, in one place. A question leaves after you answer it right twice.'));
@@ -2064,10 +2126,10 @@ LECT.l1 = { ln: 'L1', name: 'Introduction & Supervised Learning', title: 'Lectur
 items: [
   ...RPS('rm22', 0, [0, 1, 2, 3, 4]), ...RPS('rm22', 1, [0, 1]),
   M('Which of the following best describes machine learning according to Arthur Samuel (1959)?', ['A field of study that gives computers the ability to learn without being explicitly programmed', 'Writing explicit rules for every possible case', 'A method to store large amounts of data', 'A branch of statistics focused only on inference'], 0),
-  M('A hospital wants a system that recognizes speech of doctors dictating reports. Why is machine learning used here?', ['Human expertise does not exist', 'Humans cannot explain their expertise', 'The rule is a simple formula', 'There is no data'], 1),
+  M('A hospital wants a system that recognizes speech of doctors dictating reports. Why is machine learning used here?', ['Humans cannot explain their expertise', 'Human expertise does not exist', 'Models must be customized', 'Models are based on huge amounts of data'], 0),
   M('In which situation is learning NOT needed?', ['Navigating on Mars', 'Personalized medicine', 'Calculating payroll', 'Genomics'], 2, 'Payroll is a fixed formula: no need to learn.'),
   M('Detecting unusual credit card transactions is an example of:', ['Generating patterns', 'Recognizing anomalies', 'Reinforcement learning', 'Regression of prices'], 1),
-  M('Which statement about statistics vs machine learning is correct?', ['Statistics focuses on making predictions with complicated models', 'ML focuses on useful predictions and gives up on inference; statistics focuses on inference with simple interpretable models', 'They do not share any goals', 'ML always gives statistical guarantees'], 1),
+  M('Which statement about statistics vs machine learning is correct?', ['ML focuses on useful predictions and gives up on inference; statistics focuses on inference with simple interpretable models', 'ML focuses on inference with simple models; statistics focuses on predictions with complicated models', 'Both focus on predictions, but statistics uses larger datasets', 'Both focus on inference, but ML gives statistical guarantees'], 0),
   MS('Which of the following are reasons for the machine learning boom?', ['Computational power', 'Powerful programming frameworks', 'Big data', 'Less money invested'], [0, 1, 2], 'Also: money and people.'),
   MS('Which of the following are limitations of machine learning models mentioned in the lecture?', ['They can be as biased as the data', 'They may fail on slightly perturbed input', 'They are always more interpretable than rules', 'They may be non-robust, hence non-deployable'], [0, 1, 3]),
   M('You have customer data with no labels and want to discover groups of similar customers. This is:', ['Supervised learning', 'Unsupervised learning', 'Reinforcement learning', 'Regression'], 1),
@@ -2094,14 +2156,14 @@ LECT.l2 = { ln: 'L2', name: 'Linear Regression & Gradient Descent', title: 'Lect
 items: [
   ...RPS('rq25', 0, [2, 3, 4]), RP('rq25', 1, 0), ...RPS('rm22', 2, [0, 1, 2, 3]), RP('rm24', 0, 0), RP('rm24', 1, 5),
   ...RPS('rq25', 2, [0, 1, 2, 3]), ...RPS('rnx', 0, [0, 1, 2, 3]),
-  M('In the linear regression model y = β₀ + β₁x₁ + … + β_px_p + ε, the term ε represents:', ['The learning rate', 'The irreducible error (the unmodeled part of the data)', 'The intercept', 'The slope'], 1),
-  M('β₀ in simple linear regression is:', ['The slope', 'The value of y when x = 0 (intercept)', 'The error', 'The learning rate'], 1),
-  M('Why are the errors squared in the MSE?', ['To make them negative', 'So positive and negative errors don\'t cancel and big errors are punished more', 'To make the computation slower', 'To ignore outliers'], 1),
-  M('The main disadvantage of MSE for interpretation is:', ['It has no derivative', 'Its units are squared (fixed by RMSE)', 'It is always zero', 'It ignores big errors'], 1),
-  M('Gradient descent moves the parameters:', ['In the direction of the gradient', 'Opposite to the gradient', 'Randomly', 'Perpendicular to the gradient'], 1),
+  M('In the linear regression model y = β₀ + β₁x₁ + … + β_px_p + ε, the term ε represents:', ['The irreducible error (the unmodeled part of the data)', 'The reducible error (the part the model can still learn)', 'The intercept of the model', 'The regularization term'], 0),
+  M('β₀ in simple linear regression is:', ['The value of y when x = 0 (intercept)', 'The change in y per unit of x (slope)', 'The residual of the first point', 'The mean of y'], 0),
+  M('Why are the errors squared in the MSE?', ['So positive and negative errors don\'t cancel and big errors are punished more', 'So positive and negative errors don\'t cancel and all errors count equally', 'So the errors stay below one and are easier to compare', 'So the cost keeps the same units as y'], 0),
+  M('The main disadvantage of MSE for interpretation is:', ['Its units are squared (fixed by RMSE)', 'It is always positive (fixed by MAE)', 'It depends on n (fixed by SSE)', 'It ignores big errors (fixed by Huber loss)'], 0),
+  M('Gradient descent moves the parameters:', ['Opposite to the gradient', 'In the direction of the gradient', 'Perpendicular to the gradient', 'Towards the mean of the data'], 0),
   M('Which update rule is correct?', ['β ← β + α ∂J/∂β', 'β ← β − α ∂J/∂β', 'β ← α ∂J/∂β', 'β ← ∂J/∂β − β'], 1),
   M('The cost of linear regression with MSE as a function of (β₀, β₁) looks like:', ['A bowl (convex, one global minimum)', 'Many valleys (many local minima)', 'A straight line', 'A step function'], 0),
-  M('A good stopping condition for gradient descent is:', ['After exactly one iteration', 'When the change in β (or in the cost) becomes very small', 'When the learning rate is 0', 'Never stop'], 1),
+  M('A good stopping condition for gradient descent is:', ['When the change in β (or in the cost) becomes very small', 'When the cost becomes exactly zero', 'When the gradient changes sign', 'When the learning rate becomes very small'], 0),
   M('The gradient descent update rule for linear regression with squared error is also known as:', ['The softmax rule', 'The LMS (Widrow-Hoff) rule', 'The normal equation', 'The Lasso rule'], 1),
   MS('Which of the following are assumptions of linear regression?', ['Linearity between x and y', 'Independence of the observations', 'Normality of the errors', 'The features are categorical'], [0, 1, 2]),
   T('With a very small learning rate gradient descent is stable but slow.', true),
@@ -2122,17 +2184,17 @@ items: [
   ...RPS('rq25', 0, [0, 1]), RP('rq25', 1, 1), ...RPS('rm22', 2, [4, 5]), ...RPS('rm24', 0, [1, 2, 5]),
   ...RPS('rnx', 0, [4, 5]), ...RPS('rnx', 1, [0, 1, 2, 3, 4, 5, 6]),
   M('Which of the following models is NOT linear regression?', ['y = β₀ + β₁x + ε', 'y = β₀ + β₁x² + β₂ log x + ε', 'y = β₀ β₁ˣ ε', 'y = β₀ + β₁eˣ + ε'], 2, '"Linear" means linear in the β\'s; x², log x, eˣ are just features.'),
-  M('Why do we add a column of ones (x₀ = 1) to the design matrix?', ['To scale the features', 'So the intercept becomes a weight and f(x) = βᵀx', 'To make XᵀX singular', 'To remove noise'], 1),
+  M('Why do we add a column of ones (x₀ = 1) to the design matrix?', ['So the intercept becomes a weight and f(x) = βᵀx', 'So the features are scaled to the same range', 'So the design matrix becomes square and invertible', 'So the slope becomes a weight and f(x) = βᵀx'], 0),
   M('For n samples and p features, the design matrix X has size:', ['p × n', 'n × (p + 1)', '(p + 1) × (p + 1)', 'n × 1'], 1),
-  M('The normal equations are obtained by:', ['Running gradient descent', 'Setting the gradient of the MSE to zero', 'Maximizing the MSE', 'Taking the log of y'], 1),
-  M('In OLS, the residual vector e = y − Xβ̂ is:', ['Parallel to the columns of X', 'Orthogonal to every column of X (Xᵀe = 0)', 'Always zero', 'Equal to y'], 1),
+  M('The normal equations are obtained by:', ['Setting the gradient of the MSE to zero', 'Setting the residuals to zero', 'Running gradient descent to convergence', 'Inverting the design matrix X'], 0),
+  M('In OLS, the residual vector e = y − Xβ̂ is:', ['Orthogonal to every column of X (Xᵀe = 0)', 'Parallel to every column of X (Xᵀe = e)', 'Proportional to the fitted values ŷ', 'Equal to the noise vector ε'], 0),
   M('Which situation makes XᵀX non-invertible?', ['Features scaled to mean 0', 'One feature is a multiple of another (x₁ = 3x₂)', 'More samples than features', 'Orthonormal features'], 1),
   MS('Which of the following make the data collinear?', ['n < p + 1', 'One of the features is constant', 'Two features are proportional', 'All features have variance 1'], [0, 1, 2]),
   MS('Which are commonly used remedies for multicollinearity?', ['Remove one of the correlated features', 'Combine the correlated features', 'Ridge regression', 'Increase the learning rate'], [0, 1, 2]),
-  M('If the features are orthonormal, then:', ['XᵀX = 0 and β = 0', 'XᵀX = I and β = Xᵀy', 'XᵀX is singular', 'GD always diverges'], 1),
-  M('Why should we NOT program a solver as β = (XᵀX)⁻¹Xᵀy?', ['It gives the wrong answer', 'Inverting XᵀX is expensive (≈ O(p³)) and numerically unstable when near-singular', 'It needs a learning rate', 'It only works for logistic regression'], 1),
-  M('Strong correlations between features lead to:', ['Large singular values and stable coefficients', 'Small singular values → coefficients blowing up, high uncertainty', 'Zero training error', 'Faster gradient descent'], 1),
-  M('Which method is better for a dataset with 10 million samples and 100,000 features?', ['Normal equation', 'Gradient descent (SGD / mini-batches)', 'Inverting XᵀX by hand', 'Neither can be used'], 1),
+  M('If the features are orthonormal, then:', ['XᵀX = I and β = Xᵀy', 'XᵀX = 0 and β = 0', 'XᵀX = X and β = y', 'XᵀX = I and β = (Xᵀy)⁻¹'], 0),
+  M('Why should we NOT program a solver as β = (XᵀX)⁻¹Xᵀy?', ['Inverting XᵀX is expensive (≈ O(p³)) and numerically unstable when near-singular', 'Inverting XᵀX is cheap but gives a biased estimate of β', 'Inverting XᵀX needs a learning rate and many iterations', 'Inverting XᵀX only works when the features are orthonormal'], 0),
+  M('Strong correlations between features lead to:', ['Small singular values → coefficients blowing up, high uncertainty', 'Large singular values → coefficients shrinking, low uncertainty', 'Small singular values → faster gradient descent', 'Large singular values → a singular XᵀX'], 0),
+  M('Which method is better for a dataset with 10 million samples and 100,000 features?', ['Gradient descent (SGD / mini-batches)', 'Normal equation', 'SVD of the design matrix', 'Leave-one-out cross-validation'], 0),
   T('Y = β₀ + β₁X² is not a linear regression model because X is squared.', false, 'It <b>is</b> linear regression: linear in the coefficients.'),
   T('The normal equation needs feature scaling.', false, 'Feature scaling matters for <b>gradient descent</b>, not for the normal equation.'),
   T('With orthonormal features each coefficient can be computed independently of the others.', true),
@@ -2149,14 +2211,14 @@ items: [
 LECT.l4 = { ln: 'L4', name: 'Probabilistic Linear Regression', title: 'Lecture 04 (03a)', covers: 'random variables, expectation, variance, covariance, correlation, independent vs uncorrelated vs orthogonal, X fixed and y random, Gaussian i.i.d. noise, likelihood and MLE = OLS, irreducible error σ², slope = Cov/Var',
 items: [
   ...RPS('rm24', 0, [3, 6, 7, 8]),
-  M('In the probabilistic view of linear regression y = Xβ + ε, which statement is correct?', ['X is random and y is fixed', 'X is known (not random) and y is random because of ε', 'Both are fixed', 'β is random noise'], 1),
-  M('The noise is assumed to be:', ['Uniform and dependent', 'i.i.d. Gaussian, ε ~ N(0, σ²I)', 'Always positive', 'Bernoulli'], 1),
-  M('Under Gaussian noise, maximum likelihood estimation of β gives:', ['The same solution as OLS', 'The Lasso solution', 'Logistic regression', 'A random β'], 0),
-  M('Why do we maximize the log-likelihood instead of the likelihood?', ['It gives a different answer', 'The product becomes a sum and the exponent disappears; the maximum is at the same β', 'It is always negative', 'It removes the noise'], 1),
+  M('In the probabilistic view of linear regression y = Xβ + ε, which statement is correct?', ['X is known (not random) and y is random because of ε', 'X is random and y is known (not random)', 'X and y are both random because of ε', 'β is random and X, y are fixed'], 0),
+  M('The noise is assumed to be:', ['i.i.d. Gaussian, ε ~ N(0, σ²I)', 'i.i.d. uniform, ε ~ U(−σ, σ)', 'Correlated Gaussian, ε ~ N(0, Σ)', 'i.i.d. Bernoulli, ε ~ B(p)'], 0),
+  M('Under Gaussian noise, maximum likelihood estimation of β gives:', ['The same solution as OLS', 'The same solution as Ridge', 'The same solution as Lasso', 'A different solution from OLS'], 0),
+  M('Why do we maximize the log-likelihood instead of the likelihood?', ['The product becomes a sum and the exponent disappears; the maximum is at the same β', 'The product becomes a sum and the maximum moves to a better β', 'The sum becomes a product and the noise disappears', 'The likelihood becomes convex and the maximum becomes unique'], 0),
   M('Which statement is correct?', ['Uncorrelated ⇒ independent', 'Independent ⇒ uncorrelated', 'Correlation implies causation', 'Independent variables have correlation 1'], 1),
   M('X takes the values 3, 4, 6, 8 with probabilities 0.1, 0.2, 0.4, 0.3. E[X] =', ['5.25', '5.9', '6', '21'], 1),
   M('Cov(X, Y) = ', ['E[XY] − E[X]E[Y]', 'E[X] + E[Y]', 'Var(X)Var(Y)', 'E[X²]'], 0),
-  M('σ² (the variance of ε) represents:', ['The bias of the model', 'The irreducible error: the minimum achievable expected MSE', 'The learning rate', 'The slope'], 1),
+  M('σ² (the variance of ε) represents:', ['The irreducible error: the minimum achievable expected MSE', 'The reducible error: the part of the MSE the model can remove', 'The variance of the coefficients β', 'The bias of the model'], 0),
   M('If Cov(X, y) < 0 then the fitted slope β₁ is:', ['Positive', 'Negative', 'Zero', 'Undefined'], 1),
   MS('Which of the following are true for two independent random variables X and Y?', ['P(X, Y) = P(X)P(Y)', 'Cov(X, Y) = 0', 'Var(X + Y) = Var(X) + Var(Y)', 'Y = X²'], [0, 1, 2]),
   T('Two orthogonal features are always statistically independent.', false, 'Orthogonality (no linear dependence) does <b>not</b> imply independence; independence is stronger.'),
@@ -2176,16 +2238,16 @@ LECT.l5 = { ln: 'L5', name: 'Polynomial Regression, Bias–Variance & Regulariza
 items: [
   ...RPS('rq24', 0, [0, 1]), ...RPS('rm22', 3, [0, 1, 2]), ...RPS('rm22', 4, [0, 1, 2]), RP('rm24', 0, 4), ...RPS('rm24', 1, [0, 1, 2, 3, 4]), ...RPS('rm24', 2, [0, 1, 2, 3]), RP('rm22', 8, 1),
   M('Which of the following best describes Grid Search in the context of hyperparameter tuning?', ['A technique to visualize the performance of the model across different parameters', 'A technique that uses a set of predefined values for each hyperparameter', 'A random selection process to identify the best combination of parameters', 'A gradient-based optimization method for finding the optimal parameters'], 1, 'Grid search tries every combination of a predefined list of values (and keeps the best on validation).', { src: SRC.rv }),
-  M('A model has 98% training accuracy and 62% test accuracy. The model is most likely:', ['Underfitting (high bias)', 'Overfitting (high variance)', 'Well-fitted', 'Unaffected by regularization'], 1),
-  M('A model has 60% training accuracy and 58% test accuracy on a non-linear problem. The best first step is:', ['Add regularization', 'Use a more expressive model or richer features', 'Remove features', 'Increase λ'], 1),
+  M('A model has 98% training accuracy and 62% test accuracy. The model is most likely:', ['Overfitting (high variance)', 'Underfitting (high bias)', 'Well-fitted (low bias and variance)', 'Under-regularized but well-fitted'], 0),
+  M('A model has 60% training accuracy and 58% test accuracy on a non-linear problem. The best first step is:', ['Use a more expressive model or richer features', 'Add regularization or increase λ', 'Remove features or reduce the degree', 'Collect a larger test set'], 0),
   M('As model complexity increases, which is usually true?', ['Bias increases, variance decreases', 'Bias decreases, variance increases', 'Both decrease', 'Both increase'], 1),
   M('Model risk (expected test error) equals:', ['Bias + Variance', 'Bias² + Variance + σ²', 'Variance − Bias', 'Training error'], 1),
   M('Which part of the error can no model reduce?', ['Bias', 'Variance', 'Irreducible error σ²', 'All of them'], 2),
-  M('Which regularization can set some coefficients exactly to zero (feature selection)?', ['Ridge (L2)', 'Lasso (L1)', 'Both', 'Neither'], 1),
-  M('The Ridge closed-form solution is:', ['(XᵀX)⁻¹Xᵀy', '(XᵀX + nλI)⁻¹Xᵀy', 'Xᵀy', 'No closed form exists'], 1),
-  M('λ = 0 in Ridge or Lasso gives:', ['All coefficients 0', 'Ordinary least squares', 'A constant model', 'Logistic regression'], 1),
+  M('Which regularization can set some coefficients exactly to zero (feature selection)?', ['Lasso (L1)', 'Ridge (L2)', 'Both Lasso and Ridge', 'Neither Lasso nor Ridge'], 0),
+  M('The Ridge closed-form solution is:', ['(XᵀX + nλI)⁻¹Xᵀy', '(XᵀX − nλI)⁻¹Xᵀy', '(XᵀX)⁻¹(Xᵀy + nλ)', '(XᵀX + nλ)⁻¹Xᵀy'], 0),
+  M('λ = 0 in Ridge or Lasso gives:', ['Ordinary least squares', 'All coefficients equal to zero', 'A constant (intercept-only) model', 'The maximum shrinkage'], 0),
   M('k-fold cross-validation with k = n is called:', ['Hold-out', 'Leave-one-out CV (LOOCV)', 'Grid search', 'Bootstrap'], 1),
-  M('The test set should be used:', ['To tune λ', 'Only once, at the end, to evaluate the final model', 'At every epoch', 'To fit β'], 1),
+  M('The test set should be used:', ['Only once, at the end, to evaluate the final model', 'Repeatedly, to tune λ and the degree', 'Every epoch, to check convergence', 'Together with the training set, to fit β'], 0),
   MS('Which of the following are hyperparameters?', ['Polynomial degree', 'Learning rate α', 'Regularization parameter λ', 'The fitted coefficient β₁'], [0, 1, 2]),
   MS('Which actions help reduce overfitting?', ['Adding more training data', 'Regularization (Ridge / Lasso)', 'Reducing the polynomial degree', 'Setting λ = 0'], [0, 1, 2]),
   T('Polynomial regression f(x) = β₀ + β₁x + β₂x² is still linear regression.', true),
@@ -2213,12 +2275,12 @@ items: [
   M('The log-odds of an event with probability 0.5 is:', ['0', '0.5', '1', '−∞'], 0),
   M('In logistic regression the quantity that is modelled as a linear function of the features is:', ['The probability p', 'The log-odds log(p/(1 − p))', 'The odds squared', 'The label y'], 1),
   M('With log-odds = 1 + 2X, the probability for X = 1 is approximately:', ['0.731', '0.881', '0.953', '0.5'], 2, 'log-odds = 3 → p = 1/(1 + e⁻³) ≈ 0.953.', { src: SRC.lr }),
-  M('With a threshold of 0.5, logistic regression predicts class 1 when:', ['βᵀx < 0', 'βᵀx ≥ 0', 'βᵀx = 1', 'Always'], 1),
+  M('With a threshold of 0.5, logistic regression predicts class 1 when:', ['βᵀx ≥ 0', 'βᵀx ≤ 0', 'βᵀx ≥ 0.5', 'βᵀx ≥ 1'], 0),
   M('The derivative of the sigmoid is:', ['σ(z)²', 'σ(z)(1 − σ(z))', '1 − σ(z)', 'e^z'], 1),
   M('The gradient of the logistic cost with respect to β is:', ['(1/n)Xᵀ(ŷ − y)', '(XᵀX)⁻¹Xᵀy', '−2Xᵀy', 'σ(Xᵀy)'], 0),
   M('Recall = TP / (TP + FN) is also called:', ['Specificity', 'Sensitivity / true positive rate', 'Precision', 'False positive rate'], 1),
-  M('An AUC of 0.5 means the classifier is:', ['Perfect', 'No better than random guessing', 'The worst possible', 'Overfitting'], 1),
-  M('For more than two classes, which model gives probabilities that sum to 1?', ['One-vs-all', 'Softmax regression', 'Linear regression', 'Ridge'], 1),
+  M('An AUC of 0.5 means the classifier is:', ['No better than random guessing', 'Perfect', 'Worse than random guessing', 'Well calibrated'], 0),
+  M('For more than two classes, which model gives probabilities that sum to 1?', ['Softmax regression', 'One-vs-all logistic regression', 'Linear regression with K outputs', 'Ridge regression with K outputs'], 0),
   MS('Which of the following are true about logistic regression?', ['It predicts the probability of the positive class', 'It is trained by maximizing the likelihood (minimizing cross-entropy)', 'It has a closed-form solution like the normal equation', 'It can be regularized with L1 or L2'], [0, 1, 3]),
   MS('If a logistic regression model overfits, you can:', ['Apply regularization', 'Reduce the number of features', 'Use cross-validation to tune parameters', 'Add many interaction features'], [0, 1, 2], '', { src: SRC.lr }),
   T('The sigmoid output can be exactly 0 or exactly 1.', false, 'It is strictly between 0 and 1.'),
@@ -2238,7 +2300,7 @@ items: [
 ]};
 /* ===== extra exam-style questions so the whole syllabus is covered ===== */
 LECT.l1.items.push(
-  M('Which of the following is a feature of ML programming frameworks such as PyTorch and TensorFlow?', ['Automatic differentiation and GPU support', 'Collecting labels automatically', 'Removing the need for data', 'Guaranteeing unbiased models'], 0),
+  M('Which of the following is a feature of ML programming frameworks such as PyTorch and TensorFlow?', ['Automatic differentiation and GPU support', 'Automatic feature engineering and labeling', 'Automatic hyperparameter selection', 'Automatic data collection and cleaning'], 0),
   M('An attribute that takes values in {C₁, …, C_g} (e.g. blood type) is:', ['Numerical', 'Integer', 'Categorical', 'Binary'], 2),
   M('Which algorithm can use integer and categorical features without problems?', ['Linear regression', 'Decision trees', 'Gradient descent', 'Logistic regression'], 1),
   M('The algorithm that takes the training data and returns the fitted model is called the:', ['Feature space', 'Learner (learning algorithm / inducer)', 'Loss', 'Label'], 1),
@@ -2247,16 +2309,16 @@ LECT.l1.items.push(
   E('Give two examples of applications of reinforcement learning and explain what the reward is in one of them.', 'Playing chess / Go (reward: winning the game), controlling cooling systems (reward: lower energy use), designing new drug compounds. The agent acts, the environment answers with a reward, and the agent learns behavior that gives higher rewards.', ['Two applications', 'What the reward is'])
 );
 LECT.l2.items.push(
-  M('RMSE = 4 for a house-price model in $1000s means:', ['The squared error is 4', 'Predictions are off by about $4,000 on average (same units as y)', 'The model is perfect', 'The learning rate is 4'], 1),
-  M('"Inference" in linear regression means:', ['Training the model', 'Predicting by plugging new feature values into the fitted equation', 'Computing the gradient', 'Choosing α'], 1),
+  M('RMSE = 4 for a house-price model in $1000s means:', ['Predictions are off by about $4,000 on average (same units as y)', 'Predictions are off by about $16,000 on average (squared units)', 'Predictions are off by about $400 on average', 'The model explains 4% of the variance'], 0),
+  M('"Inference" in linear regression means:', ['Predicting by plugging new feature values into the fitted equation', 'Estimating the coefficients from the training data', 'Computing the gradient of the cost', 'Choosing the learning rate and the number of iterations'], 0),
   M('In the update β ← β − α∂J/∂β, if ∂J/∂β is negative then β will:', ['Decrease', 'Increase', 'Stay the same', 'Become zero'], 1),
   T('The evaluation metric should reflect what you actually care about.', true),
   T('Selecting the coefficients by hand is feasible for models with many features.', false, 'It quickly becomes infeasible: that is why we optimize (GD / normal equation).')
 );
 LECT.l3.items.push(
-  M('Any matrix can be written as X = USVᵀ. This is the:', ['QR decomposition', 'Singular value decomposition (SVD)', 'Normal equation', 'Gradient'], 1),
+  M('Any matrix can be written as X = USVᵀ. This is the:', ['Singular value decomposition (SVD)', 'QR decomposition', 'Eigenvalue decomposition', 'Cholesky decomposition'], 0),
   M('With the SVD, the least-squares coefficients are:', ['β = VS⁻¹Uᵀy', 'β = UᵀSy', 'β = XᵀX', 'β = SVy'], 0),
-  M('The span (column space) of X is:', ['The set of all linear combinations of the columns of X', 'The rows of X', 'The inverse of X', 'The residuals'], 0),
+  M('The span (column space) of X is:', ['The set of all linear combinations of the columns of X', 'The set of all linear combinations of the rows of X', 'The set of vectors orthogonal to the columns of X', 'The set of residual vectors y − Xβ'], 0),
   M('The matrix H = X(XᵀX)⁻¹Xᵀ, which turns y into ŷ, is called the:', ['Design matrix', 'Projection (hat) matrix', 'Covariance matrix', 'Identity'], 1),
   T('Centering the features (making their mean zero) changes the predictions of the model.', false, 'It does not affect the model; only β₀ changes (it becomes ȳ).'),
   T('With unscaled features the cost surface looks like a long narrow valley and GD zig-zags.', true)
@@ -2265,21 +2327,21 @@ LECT.l4.items.push(
   M('A discrete random variable is described by a ___, a continuous one by a ___.', ['pdf, pmf', 'pmf, pdf', 'cdf, loss', 'mean, variance'], 1),
   M('Corr(X, Y) = Cov(X, Y)/√(Var X · Var Y) is always between:', ['0 and 1', '−1 and 1', '0 and ∞', '−∞ and ∞'], 1),
   M('Var(X + Y) = Var(X) + Var(Y) holds if and only if:', ['X = Y', 'Cov(X, Y) = 0', 'E[X] = 0', 'X and Y are Gaussian'], 1),
-  M('Successive throws of a fair coin are i.i.d. because:', ['The coin remembers past throws', 'The throws do not affect each other and all have the same 50/50 distribution', 'The coin is biased', 'They are correlated'], 1),
-  M('In yᵢ ~ N(βᵀx⁽ⁱ⁾, σ²), the peak of the distribution of yᵢ lies:', ['At 0', 'On the regression line βᵀx⁽ⁱ⁾', 'At σ²', 'Far from the line'], 1),
+  M('Successive throws of a fair coin are i.i.d. because:', ['The throws do not affect each other and all have the same 50/50 distribution', 'The throws do not affect each other and the results alternate', 'The throws are counted and the coin is fair', 'The coin has no memory and the results are correlated'], 0),
+  M('In yᵢ ~ N(βᵀx⁽ⁱ⁾, σ²), the peak of the distribution of yᵢ lies:', ['On the regression line βᵀx⁽ⁱ⁾', 'At the mean of y', 'At σ² above the regression line', 'At the observed value yᵢ'], 0),
   T('Var(y) = σ² because Xβ is not random.', true),
   T('Maximizing the log-likelihood is the same as minimizing the negative log-likelihood.', true),
   NUM('A fair die (values 1–6). Compute E[X].', 3.5, '(1 + 2 + … + 6)/6 = 21/6 = <b>3.5</b>.'),
   NUM('Cov(X, Y) = 6, Var(X) = 4, Var(Y) = 9. Corr(X, Y) = ?', 1, '6/√36 = <b>1</b>: a perfect positive linear relationship.')
 );
 LECT.l5.items.push(
-  M('Regularization follows the principle of:', ['Maximum entropy', 'Occam\'s razor: prefer simpler models', 'Gradient ascent', 'Bayes\' rule'], 1),
-  M('The intercept β₀ is usually:', ['Penalized the most', 'Not penalized', 'Set to zero', 'Squared twice'], 1),
+  M('Regularization follows the principle of:', ['Occam\'s razor: prefer simpler models', 'Maximum likelihood: prefer likely models', 'Minimum variance: prefer stable models', 'Maximum entropy: prefer uncertain models'], 0),
+  M('The intercept β₀ is usually:', ['Not penalized', 'Penalized like the other coefficients', 'Penalized the most', 'Set to zero before training'], 0),
   M('The Ridge gradient-descent update β ← (1 − 2αλ)β − … is also known as:', ['Momentum', 'Weight decay', 'Dropout', 'Softmax'], 1),
-  M('In the constraint form ‖β‖ ≤ t, a very small t gives:', ['A complex model that overfits', 'Predictions close to zero (underfitting)', 'The OLS solution', 'Larger coefficients'], 1),
-  M('Why does Lasso give exact zeros while Ridge does not?', ['The L1 region is a diamond with corners on the axes where the loss contours tend to touch; the L2 region is a smooth circle', 'Lasso uses squares', 'Ridge has no λ', 'Lasso has a closed form'], 0),
+  M('In the constraint form ‖β‖ ≤ t, a very small t gives:', ['Predictions close to zero (underfitting)', 'A complex model that overfits', 'The OLS solution', 'Large coefficients with high variance'], 0),
+  M('Why does Lasso give exact zeros while Ridge does not?', ['The L1 region is a diamond with corners on the axes where the loss contours tend to touch; the L2 region is a smooth circle', 'The L1 region is a smooth circle; the L2 region is a diamond whose corners lie off the axes', 'The L1 penalty is squared, so small coefficients vanish; the L2 penalty is linear', 'The L1 penalty has a closed form; the L2 penalty needs gradient descent'], 0),
   M('Hoerl and Kennard (1970) showed that when XᵀX has full rank the optimal λ for Ridge is:', ['Exactly 0', 'Greater than 0', 'Infinite', 'Negative'], 1),
-  M('A common rule of thumb for the size of k in k-fold cross-validation is:', ['k = 2', 'k = 10', 'k = 1', 'k = 1000 always'], 1),
+  M('A common rule of thumb for the size of k in k-fold cross-validation is:', ['k = 10', 'k = 2', 'k = 100', 'k = n/2'], 0),
   T('Cross-validation measures the performance of a model-building procedure, not of one fixed model.', true),
   T('Adding a useless feature usually increases the variance of the model.', true),
   NUM('100 samples, 10-fold CV. How many samples are in each validation fold?', 10, '100/10 = <b>10</b>.')
@@ -2288,10 +2350,10 @@ LECT.l6.items.push(
   M('Specificity = ', ['TP/(TP + FN)', 'TN/(TN + FP)', 'FP/(FP + TN)', 'TP/(TP + FP)'], 1),
   M('On the ROC curve the x-axis is ___ and the y-axis is ___.', ['TPR, FPR', 'FPR, TPR', 'Precision, recall', 'Threshold, accuracy'], 1),
   M('With a threshold of 0 (everything predicted positive):', ['TPR = 0, FPR = 0', 'TPR = 1, FPR = 1', 'TPR = 1, FPR = 0', 'AUC = 1'], 1),
-  M('A limitation of the F1-score is that it:', ['Uses TN too much', 'Ignores TN and gives precision and recall equal importance', 'Cannot be computed', 'Is always 1'], 1),
-  M('A drawback of one-vs-all compared with softmax is that:', ['It is too accurate', 'It loses a valid probabilistic interpretation', 'It cannot be trained', 'It needs no data'], 1),
-  M('Which coin has the highest entropy?', ['Always heads', 'A fair coin (p = 0.5)', 'p = 0.9', 'p = 0.99'], 1),
-  M('z = −1 + x₁² + x₂² with threshold 0.5. The decision boundary is:', ['The line x₁ + x₂ = 1', 'A circle of radius 1', 'A parabola', 'There is none'], 1),
+  M('A limitation of the F1-score is that it:', ['Ignores TN and gives precision and recall equal importance', 'Ignores TP and gives more importance to recall', 'Depends on the threshold and ignores FP', 'Can only be computed for balanced classes'], 0),
+  M('A drawback of one-vs-all compared with softmax is that:', ['It loses a valid probabilistic interpretation', 'It cannot handle more than three classes', 'It needs a separate dataset per class', 'It always gives the same probability to every class'], 0),
+  M('Which coin has the highest entropy?', ['A fair coin (p = 0.5)', 'A coin with p = 0.9', 'A coin with p = 0.99', 'A coin with p = 0.1'], 0),
+  M('z = −1 + x₁² + x₂² with threshold 0.5. The decision boundary is:', ['A circle of radius 1', 'A circle of radius 0.5', 'The line x₁ + x₂ = 1', 'A parabola x₂ = x₁²'], 0),
   T('Logistic regression is a Generalized Linear Model: linear inside (βᵀx), sigmoid outside.', true),
   T('ROC / AUC tell you whether the predicted probabilities are well calibrated.', false, 'They give no information about calibration and treat all errors equally.'),
   NUM('Compute σ(2). (3 decimals; e⁻² ≈ 0.135)', 0.881, '1/1.135 ≈ <b>0.881</b>.'),
@@ -2303,36 +2365,36 @@ const LECT0 = {};
 LECT0.l1 = { ln: 'L1', name: 'Introduction & Supervised Learning', title: 'Lectures 01a + 01b', covers: 'definition of ML, rules vs learning, when to use ML, tasks, ML vs statistics, the boom and its limits, supervised / unsupervised / reinforcement learning, AI vs ML vs DL, frameworks, datasets, attributes and features, regression vs classification, predict vs explain, model class / objective / optimizer, ERM',
 items: [
   M('Who defined machine learning in 1959 as "a field of study that gives computers the ability to learn without being explicitly programmed"?', ['Alan Turing', 'Arthur Samuel', 'Yann LeCun', 'Andrew Ng'], 1),
-  M('"Explicitly programmed" means ___.', ['The computer learns from examples', 'A human writes all the rules by hand', 'The program has millions of numbers', 'The model is a neural network'], 1),
-  M('The machine learning approach to object detection is to ___.', ['Write rules for every edge case', 'Show the computer many examples of different objects', 'Use an expert system', 'Avoid using data'], 1),
-  M('Disappointment in expert systems in the late 80s / early 90s led to ___.', ['The deep learning boom', 'An "AI winter"', 'Reinforcement learning', 'Big data'], 1),
-  M('The program produced by a learning algorithm ___.', ['Always looks like a hand-written program', 'May contain millions of numbers', 'Only works on the training examples', 'Has no parameters'], 1),
-  M('Which is NOT a case where ML is used?', ['Human expertise does not exist', 'Humans can\'t explain their expertise', 'Calculating payroll', 'Models based on huge amounts of data'], 2, 'There is no need to "learn" to calculate payroll: it is a fixed rule.'),
-  M('Navigating on Mars is an example of ML used because ___.', ['Humans can\'t explain their expertise', 'Human expertise does not exist', 'Models must be customized', 'Of huge data'], 1),
-  M('Speech recognition is an example of ML used because ___.', ['Human expertise does not exist', 'Humans can\'t explain their expertise', 'It needs payroll', 'It is a fixed formula'], 1),
-  M('Personalized medicine is an example of ___.', ['Models must be customized', 'Human expertise does not exist', 'Reinforcement learning only', 'Unsupervised clustering only'], 0),
-  M('Genomics is an example of ___.', ['Models based on huge amounts of data', 'Humans can\'t explain their expertise', 'No need to learn', 'Rule-based systems'], 0),
+  M('"Explicitly programmed" means ___.', ['A human writes all the rules by hand', 'A human labels all the examples by hand', 'The computer learns the rules from examples', 'The computer searches for the rules by trial and error'], 0),
+  M('The machine learning approach to object detection is to ___.', ['Show the computer many examples of different objects', 'Write rules describing the edges and shapes of each object', 'Ask an expert to describe each object to the computer', 'Store a template image of every object and compare pixels'], 0),
+  M('Disappointment in expert systems in the late 80s / early 90s led to ___.', ['An "AI winter"', 'The deep learning boom', 'The big data boom', 'The rise of expert systems'], 0),
+  M('The program produced by a learning algorithm ___.', ['May contain millions of numbers', 'Looks like a hand-written program with rules', 'Contains only the training examples', 'Contains a few interpretable parameters'], 0),
+  M('Which is NOT a case where ML is used?', ['Calculating payroll from a fixed formula', 'Human expertise does not exist (navigating on Mars)', 'Humans can\'t explain their expertise (speech recognition)', 'Models based on huge amounts of data (genomics)'], 0, 'There is no need to "learn" to calculate payroll: it is a fixed rule.'),
+  M('Navigating on Mars is an example of ML used because ___.', ['Human expertise does not exist', 'Humans can\'t explain their expertise', 'Models must be customized', 'Models are based on huge amounts of data'], 0),
+  M('Speech recognition is an example of ML used because ___.', ['Humans can\'t explain their expertise', 'Human expertise does not exist', 'Models must be customized', 'Models are based on huge amounts of data'], 0),
+  M('Personalized medicine is an example of ___.', ['Models must be customized', 'Human expertise does not exist', 'Humans can\'t explain their expertise', 'Models based on huge amounts of data'], 0),
+  M('Genomics is an example of ___.', ['Models based on huge amounts of data', 'Models must be customized', 'Human expertise does not exist', 'Humans can\'t explain their expertise'], 0),
   M('Detecting unusual credit card transactions is ___.', ['Generating patterns', 'Recognizing anomalies', 'Regression', 'Reinforcement learning'], 1),
-  M('Predicting future stock prices is a ___ task.', ['Prediction', 'Generating patterns', 'Clustering', 'Anomaly'], 0),
-  M('Statistics focuses on ___, while ML focuses on ___.', ['predictions, inference', 'inference about the world, useful predictions', 'big data, small data', 'complex models, simple models'], 1),
-  M('Which is a focus of machine learning (not statistics)?', ['Simple interpretable models', 'Statistical guarantees under assumptions', 'Complicated competitive models and large datasets', 'Theoretical analysis'], 2),
-  M('Which is NOT one of the reasons for the ML boom?', ['Computational power', 'Powerful programming frameworks', 'Big data', 'Fewer applications'], 3),
-  M('A model trained from data is ___.', ['Always fair', 'As biased as the data itself', 'Never wrong on new data', 'Independent of the data'], 1),
-  M('A predictive model may fail on slightly perturbed input, so it is ___.', ['Robust', 'Non-robust, hence maybe non-deployable', 'Unsupervised', 'Overfitting-free'], 1),
-  M('In which type of learning do we "know the truth" (labels)?', ['Supervised', 'Unsupervised', 'Reinforcement', 'None'], 0),
-  M('Which is the correct order for supervised learning?', ['Train → collect labeled data → predict', 'Collect labeled data → train a model → predict accurately on new similar data', 'Predict → train → collect', 'Collect unlabeled data → cluster → reward'], 1),
+  M('Predicting future stock prices is a ___ task.', ['Prediction', 'Anomaly detection', 'Pattern generation', 'Clustering'], 0),
+  M('Statistics focuses on ___, while ML focuses on ___.', ['inference about the world, useful predictions', 'useful predictions, inference about the world', 'small datasets, theoretical guarantees', 'simple models, statistical guarantees'], 0),
+  M('Which is a focus of machine learning (not statistics)?', ['Complicated competitive models and large datasets', 'Simple interpretable models and small datasets', 'Statistical guarantees under assumptions', 'Inference about the world from samples'], 0),
+  M('Which is NOT one of the reasons for the ML boom?', ['Fewer applications', 'Computational power', 'Powerful programming frameworks', 'Big data'], 0),
+  M('A model trained from data is ___.', ['As biased as the data itself', 'Less biased than the data itself', 'Unbiased if the dataset is large', 'Biased only if the labels are wrong'], 0),
+  M('A predictive model may fail on slightly perturbed input, so it is ___.', ['Non-robust, hence maybe non-deployable', 'Overfitted, hence maybe non-deployable', 'Non-robust, but still deployable', 'Underfitted, hence needs more data'], 0),
+  M('In which type of learning do we "know the truth" (labels)?', ['Supervised', 'Unsupervised', 'Reinforcement', 'Self-supervised'], 0),
+  M('Which is the correct order for supervised learning?', ['Collect labeled data → train a model → predict accurately on new similar data', 'Collect unlabeled data → train a model → predict labels for the same data', 'Train a model → collect labeled data → evaluate on the training data', 'Collect labeled data → predict → train a model on the errors'], 0),
   M('In the house prices example, the input x is ___ and the output y is ___.', ['the price, the education level', 'the neighborhood\'s education level, the house price', 'the house, the city', 'the reward, the action'], 1),
-  M('Finding clusters and outliers in a dataset without labels is ___.', ['Supervised learning', 'Unsupervised learning', 'Reinforcement learning', 'Regression'], 1),
-  M('In unsupervised learning, the model defines a ___ over the inputs, whose multiple peaks show structure.', ['Loss function', 'Probability distribution', 'Decision boundary', 'Reward'], 1),
-  M('An agent taught good behavior through rewards is ___.', ['Supervised learning', 'Unsupervised learning', 'Reinforcement learning', 'Statistics'], 2),
-  M('Which is an application of reinforcement learning from the lecture?', ['House prices', 'Playing chess or Go', 'Clustering customers', 'Spam detection'], 1),
+  M('Finding clusters and outliers in a dataset without labels is ___.', ['Unsupervised learning', 'Supervised learning', 'Reinforcement learning', 'Semi-supervised learning'], 0),
+  M('In unsupervised learning, the model defines a ___ over the inputs, whose multiple peaks show structure.', ['Probability distribution', 'Decision boundary', 'Loss function', 'Reward function'], 0),
+  M('An agent taught good behavior through rewards is ___.', ['Reinforcement learning', 'Supervised learning', 'Unsupervised learning', 'Active learning'], 0),
+  M('Which is an application of reinforcement learning from the lecture?', ['Playing chess or Go', 'Predicting house prices', 'Clustering customers', 'Detecting spam'], 0),
   M('In Yann LeCun\'s cake, supervised learning is the ___.', ['Cake', 'Icing', 'Cherry', 'Plate'], 1),
   M('In Yann LeCun\'s cake, reinforcement learning is the ___.', ['Cake', 'Icing', 'Cherry', 'Candle'], 2),
-  M('Deep learning focuses on algorithms loosely inspired by ___.', ['Statistics', 'The brain', 'Rules', 'Games'], 1),
+  M('Deep learning focuses on algorithms loosely inspired by ___.', ['The brain', 'Statistics', 'Evolution', 'Logic'], 0),
   M('Which is correct?', ['AI ⊂ ML ⊂ DL', 'DL ⊂ ML ⊂ AI', 'ML ⊂ DL ⊂ AI', 'They are unrelated'], 1),
-  M('Why learn the theory if frameworks like PyTorch do so much?', ['Frameworks are slow', 'So you know what to do when something goes wrong (debugging)', 'Frameworks are illegal', 'There is no reason'], 1),
-  M('Which is NOT a feature of ML frameworks listed in the lecture?', ['Automatic differentiation', 'Compiling computation graphs', 'GPU support', 'Collecting the labels for you'], 3),
-  M('The general structure of supervised learning is ___.', ['Model + Loss → Data', 'Dataset + Algorithm → Predictive model', 'Agent + Reward → Policy', 'Clusters + Outliers → Labels'], 1),
+  M('Why learn the theory if frameworks like PyTorch do so much?', ['So you know what to do when something goes wrong (debugging)', 'So you can write your own framework when PyTorch is too slow', 'So you can prove the statistical guarantees of your model', 'So you can choose the right GPU for your model'], 0),
+  M('Which is NOT a feature of ML frameworks listed in the lecture?', ['Collecting the labels for you', 'Automatic differentiation', 'Compiling computation graphs', 'GPU support'], 0),
+  M('The general structure of supervised learning is ___.', ['Dataset + Algorithm → Predictive model', 'Dataset + Model → Algorithm', 'Algorithm + Loss → Dataset', 'Model + Predictions → Dataset'], 0),
   M('In the diabetes example, the input is ___ and the target is ___.', ['risk score, BMI', 'BMI, a diabetes risk score (0–400)', 'age, sex', 'blood pressure, BMI'], 1),
   M('In y = θ₁x + θ₀, θ₁ and θ₀ are called ___.', ['Features', 'Parameters (slope and intercept)', 'Labels', 'Hyperparameters'], 1),
   M('A training dataset of size n is written as ___.', ['D = {x⁽ⁱ⁾}', 'D = {(x⁽ⁱ⁾, y⁽ⁱ⁾) | i = 1, …, n}', 'D = {y⁽ⁱ⁾}', 'D = {θ}'], 1),
@@ -2340,16 +2402,16 @@ items: [
   M('The set X of all possible inputs (often ℝᵈ) is called the ___.', ['Label space', 'Feature space', 'Model class', 'Loss'], 1),
   M('Custom attributes like "is the patient old and a man?" are called ___.', ['Labels', 'Features', 'Parameters', 'Targets'], 1),
   M('Which attribute type has values in {C₁, …, C_g}?', ['Numerical', 'Integer', 'Categorical', 'Binary'], 2),
-  M('Which algorithm can use integers and categoricals without problems?', ['Linear regression', 'Decision trees', 'Gradient descent', 'Logistic regression'], 1),
+  M('Which algorithm can use integers and categoricals without problems?', ['Decision trees', 'Linear regression', 'Logistic regression', 'Gradient descent'], 0),
   M('Predicting a house price is ___; predicting the type of residence is ___.', ['classification, regression', 'regression, classification', 'clustering, regression', 'both regression'], 1),
-  M('In classification we look for ___.', ['A curve through the targets', 'A hyperplane that separates the classes', 'Clusters', 'Rewards'], 1),
-  M('Understanding which risk factors influence a disease is ___.', ['Learning to predict', 'Learning to explain', 'Reinforcement learning', 'Clustering'], 1),
-  M('Which is NOT one of the three components of a supervised learning algorithm?', ['Model class', 'Objective function', 'Optimizer', 'Reward signal'], 3),
-  M('The algorithm that finds f_θ is called the ___.', ['Objective', 'Learner (learning algorithm, inducer)', 'Feature space', 'Hypothesis'], 1),
+  M('In classification we look for ___.', ['A hyperplane that separates the classes', 'A curve that passes through the targets', 'A line that minimizes the squared residuals', 'A distribution over the inputs'], 0),
+  M('Understanding which risk factors influence a disease is ___.', ['Learning to explain', 'Learning to predict', 'Unsupervised learning', 'Reinforcement learning'], 0),
+  M('Which is NOT one of the three components of a supervised learning algorithm?', ['Reward signal', 'Model class', 'Objective function', 'Optimizer'], 0),
+  M('The algorithm that finds f_θ is called the ___.', ['Learner (learning algorithm, inducer)', 'Objective (loss function)', 'Hypothesis (model class)', 'Predictor (model)'], 0),
   M('An objective function is also called a ___.', ['Loss function', 'Feature', 'Learner', 'Label'], 0),
-  M('Minimizing the objective over the model class is called ___.', ['Maximum likelihood', 'Empirical risk minimization (ERM)', 'Cross-validation', 'Clustering'], 1),
+  M('Minimizing the objective over the model class is called ___.', ['Empirical risk minimization (ERM)', 'Maximum likelihood estimation (MLE)', 'Structural risk minimization (SRM)', 'Expected risk minimization'], 0),
   M('The MSE objective in Lecture 01b is J(θ) = ___.', ['(1/n) Σ |f(x) − y|', '(1/2n) Σ (f_θ(x⁽ⁱ⁾) − y⁽ⁱ⁾)²', 'Σ y log ŷ', 'max |f(x) − y|'], 1),
-  M('A good model ___.', ['Memorizes the training data', 'Generalizes: predicts unseen examples correctly', 'Has the most parameters', 'Has zero training error'], 1),
+  M('A good model ___.', ['Generalizes: predicts unseen examples correctly', 'Memorizes: predicts the training examples correctly', 'Has zero training error and many parameters', 'Has the lowest possible bias'], 0),
 
   T('Machine learning gives computers the ability to learn without being explicitly programmed.', true),
   T('It is easy for a human to write rules for all edge cases in object detection.', false, 'In practice it is <b>almost impossible</b> to specify all the edge cases.'),
@@ -2444,38 +2506,38 @@ items: [
 LECT0.l2 = { ln: 'L2', name: 'Linear Regression & Gradient Descent', title: 'Lecture 02a', covers: 'linear regression, the equation and its terms, inference, MSE loss and why squared, residuals, RMSE, evaluation metrics, iterative vs closed form, gradient descent, convex cost, learning rate, local vs global minima, partial derivatives, update rule, convergence, LMS rule, assumptions',
 items: [
   M('Linear regression is a ___ algorithm.', ['Unsupervised', 'Supervised', 'Reinforcement', 'Clustering'], 1),
-  M('Linear regression is also known as ___.', ['Maximum entropy', 'Least squares estimation', 'Logistic estimation', 'K-means'], 1),
-  M('In y = β₀ + β₁x₁ + … + β_px_p + ε, the β\'s are ___.', ['Features', 'Coefficients (weights) learned by the model', 'Errors', 'Labels'], 1),
-  M('In the linear regression equation, ε is ___.', ['The learning rate', 'The irreducible error', 'The intercept', 'The slope'], 1),
-  M('ε collects ___.', ['All the unmodeled parts of the data', 'The coefficients', 'The features', 'The predictions'], 0),
-  M('Predicting future values with ŷ = β̂₀ + β̂₁x₁ + … is often called ___.', ['Training', 'Inference', 'Regularization', 'Clustering'], 1),
-  M('β₀ is the ___.', ['Slope', 'Intercept (value of y when x = 0)', 'Learning rate', 'Error'], 1),
-  M('β₁ in simple linear regression is the ___.', ['Intercept', 'Slope: change in y for a one-unit change in x', 'Noise', 'Loss'], 1),
+  M('Linear regression is also known as ___.', ['Least squares estimation', 'Maximum entropy estimation', 'Least absolute deviation', 'Ridge estimation'], 0),
+  M('In y = β₀ + β₁x₁ + … + β_px_p + ε, the β\'s are ___.', ['Coefficients (weights) learned by the model', 'Features (inputs) of the model', 'Residuals (errors) of the model', 'Hyperparameters chosen before training'], 0),
+  M('In the linear regression equation, ε is ___.', ['The irreducible error', 'The intercept', 'The learning rate', 'The regularization term'], 0),
+  M('ε collects ___.', ['All the unmodeled parts of the data', 'All the modeled parts of the data', 'The squared residuals', 'The effect of the intercept'], 0),
+  M('Predicting future values with ŷ = β̂₀ + β̂₁x₁ + … is often called ___.', ['Inference', 'Training', 'Fitting', 'Estimation'], 0),
+  M('β₀ is the ___.', ['Intercept (value of y when x = 0)', 'Slope (change in y per unit of x)', 'Residual (distance from the line)', 'Noise (irreducible error)'], 0),
+  M('β₁ in simple linear regression is the ___.', ['Slope: change in y for a one-unit change in x', 'Intercept: value of y when x = 0', 'Residual: distance of a point from the line', 'Correlation between x and y'], 0),
   M('MSE = ___.', ['(1/n) Σ |yᵢ − ŷᵢ|', '(1/n) Σ (yᵢ − ŷᵢ)²', 'Σ (yᵢ − ŷᵢ)', '√Σ yᵢ'], 1),
-  M('A residual is ___.', ['ŷ − β', 'The vertical distance yᵢ − ŷᵢ between a point and the line', 'The slope', 'The learning rate'], 1),
-  M('Why are errors squared in MSE?', ['To make them negative', 'So positive and negative errors don\'t cancel, and far points get more weight', 'To make computation slower', 'To ignore outliers'], 1),
-  M('MSE ___ outliers.', ['Ignores', 'Punishes (gives more weight to)', 'Removes', 'Labels'], 1),
-  M('The disadvantage of MSE for interpretation is that ___.', ['It is always zero', 'The error is in squared units (fixed by RMSE)', 'It has no derivative', 'It is negative'], 1),
+  M('A residual is ___.', ['The vertical distance yᵢ − ŷᵢ between a point and the line', 'The horizontal distance between a point and the line', 'The perpendicular distance between a point and the line', 'The squared distance between a point and the mean'], 0),
+  M('Why are errors squared in MSE?', ['So positive and negative errors don\'t cancel, and far points get more weight', 'So positive and negative errors don\'t cancel, and all points get equal weight', 'So the errors are always smaller than one and easier to compare', 'So the cost function has the same units as y'], 0),
+  M('MSE ___ outliers.', ['Punishes (gives more weight to)', 'Ignores', 'Down-weights', 'Removes'], 0),
+  M('The disadvantage of MSE for interpretation is that ___.', ['The error is in squared units (fixed by RMSE)', 'The error is always positive (fixed by MAE)', 'The error depends on the number of samples (fixed by SSE)', 'The error has no derivative at zero (fixed by Huber)'], 0),
   M('RMSE = ___.', ['MSE²', '√MSE', 'MSE / n', '1 − MSE'], 1),
-  M('A higher cost (MSE) means ___.', ['A better model', 'The model performs poorly on the training set', 'Lower error', 'The learning rate is good'], 1),
-  M('The two ways to estimate coefficients discussed are ___.', ['Random and manual', 'An iterative solution and a closed-form solution', 'Clustering and voting', 'Rewards and penalties'], 1),
+  M('A higher cost (MSE) means ___.', ['The model performs poorly on the training set', 'The model performs well on the training set', 'The model is overfitting the training set', 'The learning rate is too small'], 0),
+  M('The two ways to estimate coefficients discussed are ___.', ['An iterative solution and a closed-form solution', 'A supervised solution and an unsupervised solution', 'A gradient solution and a stochastic solution', 'A probabilistic solution and a geometric solution'], 0),
   M('Gradient descent is a(n) ___ algorithm.', ['Closed-form', 'Iterative optimization', 'Clustering', 'Classification'], 1),
-  M('Gradient descent finds the minimum of a ___ function.', ['Linear', 'Convex', 'Random', 'Discrete'], 1),
-  M('The gradient points in the direction where the function ___.', ['Decreases', 'Increases (and how fast)', 'Is zero', 'Is constant'], 1),
-  M('Gradient descent takes steps ___ the gradient.', ['In the same direction as', 'Opposite to', 'Perpendicular to', 'Ignoring'], 1),
-  M('The update rule of gradient descent is ___.', ['β ← β + η dL/dβ', 'β ← β − η dL/dβ', 'β ← dL/dβ', 'β ← η'], 1),
+  M('Gradient descent finds the minimum of a ___ function.', ['Convex', 'Linear', 'Concave', 'Discrete'], 0),
+  M('The gradient points in the direction where the function ___.', ['Increases (and how fast)', 'Decreases (and how fast)', 'Is flat', 'Is minimal'], 0),
+  M('Gradient descent takes steps ___ the gradient.', ['Opposite to', 'In the same direction as', 'Perpendicular to', 'Proportional to the square of'], 0),
+  M('The update rule of gradient descent is ___.', ['β ← β − η dL/dβ', 'β ← β + η dL/dβ', 'β ← η dL/dβ', 'β ← β − dL/dβ / η'], 0),
   M('η (or α) in gradient descent is the ___.', ['Intercept', 'Learning rate', 'Error', 'Number of features'], 1),
-  M('If the learning rate is too small, gradient descent ___.', ['Diverges', 'May be slow', 'Overshoots', 'Never moves'], 1),
-  M('If the learning rate is too large, gradient descent may ___.', ['Be slow', 'Overshoot, never reach the minimum, or diverge', 'Stop immediately', 'Find the exact answer in one step'], 1),
-  M('A cost function with several valleys can trap gradient descent in a ___.', ['Global minimum', 'Local minimum', 'Saddle of rewards', 'Cluster'], 1),
+  M('If the learning rate is too small, gradient descent ___.', ['May be slow', 'May diverge', 'May overshoot', 'May oscillate'], 0),
+  M('If the learning rate is too large, gradient descent may ___.', ['Overshoot, never reach the minimum, or diverge', 'Be slow and need many iterations', 'Stop at a local minimum', 'Converge to the wrong parameters'], 0),
+  M('A cost function with several valleys can trap gradient descent in a ___.', ['Local minimum', 'Global minimum', 'Saddle point', 'Plateau'], 0),
   M('∂𝓛/∂β₀ for simple linear regression with MSE is ___.', ['−(2/n) Σ (yᵢ − ŷᵢ) xᵢ', '−(2/n) Σ (yᵢ − ŷᵢ)', '(1/n) Σ yᵢ', '2β₀'], 1),
   M('∂𝓛/∂β₁ for simple linear regression with MSE is ___.', ['−(2/n) Σ (yᵢ − ŷᵢ) xᵢ', '−(2/n) Σ (yᵢ − ŷᵢ)', 'Σ xᵢ', '−2β₁'], 0),
-  M('In gradient descent, β₀ and β₁ are updated ___.', ['One after the other with new values', 'Simultaneously', 'Only β₁', 'Randomly'], 1),
-  M('A typical stopping condition for gradient descent is ___.', ['After exactly one step', 'When ‖θᵢ − θᵢ₋₁‖ (or the change in cost) is small', 'When the learning rate is 0', 'Never'], 1),
-  M('The gradient descent update rule for linear regression with MSE is also known as ___.', ['Newton\'s method', 'Least Mean Squares (LMS) or Widrow-Hoff rule', 'Softmax', 'Lasso'], 1),
-  M('The cost function of linear regression with two parameters looks like ___.', ['A straight line', 'A bowl (convex surface)', 'A sine wave', 'A step'], 1),
-  M('The learning rate is a ___.', ['Parameter learned by the model', 'Hyperparameter we choose', 'Feature', 'Label'], 1),
-  M('Which is an assumption of linear regression?', ['Errors are uniformly distributed', 'Linearity between x and y', 'Features must be categorical', 'There is no noise'], 1),
+  M('In gradient descent, β₀ and β₁ are updated ___.', ['Simultaneously', 'One after the other, using the new value of β₀ for β₁', 'Alternately, one per iteration', 'In the order of their gradient magnitudes'], 0),
+  M('A typical stopping condition for gradient descent is ___.', ['When ‖θᵢ − θᵢ₋₁‖ (or the change in cost) is small', 'When the cost is exactly zero', 'When the gradient changes sign', 'When the learning rate becomes small'], 0),
+  M('The gradient descent update rule for linear regression with MSE is also known as ___.', ['Least Mean Squares (LMS) or Widrow-Hoff rule', 'Least Squares or Gauss-Markov rule', 'Delta or Hebbian rule', 'Newton-Raphson rule'], 0),
+  M('The cost function of linear regression with two parameters looks like ___.', ['A bowl (convex surface)', 'A saddle surface', 'A plane', 'A surface with many valleys'], 0),
+  M('The learning rate is a ___.', ['Hyperparameter we choose', 'Parameter learned by the model', 'Feature of the data', 'Statistic of the residuals'], 0),
+  M('Which is an assumption of linear regression?', ['Linearity between x and y', 'Errors are uniformly distributed', 'Features are categorical', 'Errors depend on x'], 0),
 
   T('Linear regression predicts a numeric response from one or more independent variables.', true),
   T('Linear regression is rarely used today because of neural networks.', false, 'It is still <b>widely used</b>: effective, easy to interpret, easy to extend.'),
@@ -2561,60 +2623,60 @@ items: [
 /* ===== ML questions: Lectures 3–4 ===== */
 LECT0.l3 = { ln: 'L3', name: 'Multi-Linear Regression & Normal Equation', title: 'Week 3', covers: 'analytical solution for one feature, multiple predictors, x₀ = 1, which models are linear, design matrix, matrix loss and gradient, normal equations, example by hand, OLS interpretations, column space and projection, multicollinearity, orthogonal and orthonormal features, SVD and why not to invert, why GD is still used, GD vs normal equation',
 items: [
-  M('Multiple linear regression has ___.', ['Exactly one predictor', 'More than one predictor', 'No intercept', 'A categorical target'], 1),
+  M('Multiple linear regression has ___.', ['More than one predictor', 'More than one target', 'More than one intercept', 'More than one dataset'], 0),
   M('The multiple linear regression model is f(x) = ___.', ['β₀x₀x₁…', 'β₀ + β₁x₁ + β₂x₂ + … + β_px_p', 'σ(βᵀx)', 'β₁x²'], 1),
-  M('Why do we define x₀ = 1?', ['To remove the intercept', 'So the intercept becomes a weight and f(x) = βᵀx', 'To scale the features', 'To make X square'], 1),
-  M('The all-ones feature column is often called the ___.', ['Residual', 'Bias / intercept feature', 'Target', 'Noise'], 1),
+  M('Why do we define x₀ = 1?', ['So the intercept becomes a weight and f(x) = βᵀx', 'So the features are scaled to the same range', 'So the design matrix becomes square', 'So the slope becomes a weight and f(x) = βᵀx'], 0),
+  M('The all-ones feature column is often called the ___.', ['Bias / intercept feature', 'Residual feature', 'Dummy feature', 'Target feature'], 0),
   M('In the basketball example, the target is ___.', ['FG', 'AST', '3PA', 'PTS (average points per game)'], 3),
   M('In the basketball data table, each row corresponds to ___.', ['A feature', 'An individual player', 'A game', 'A coefficient'], 1),
   M('Which model is <b>not</b> linear (in the parameters)?', ['Y = β₀ + β₁X + ε', 'Y = β₀ + β₁X² + β₂log(X) + ε', 'Y = β₀β₁^X ε', 'Y = β₀ + β₁eˣ + ε'], 2, '"Linear" means linear in the β\'s. X², log X, eˣ are just transformed features.'),
-  M('"Linear" in linear regression means linear in ___.', ['X', 'The coefficients β', 'y', 'Time'], 1),
+  M('"Linear" in linear regression means linear in ___.', ['The coefficients β', 'The features X', 'The target y', 'The residuals ε'], 0),
   M('The design matrix X has size ___.', ['p × n', 'n × (p + 1)', '(p + 1) × (p + 1)', 'n × 1'], 1),
-  M('Row i of the design matrix is ___.', ['[y⁽ⁱ⁾]', 'x⁽ⁱ⁾ᵀ = [1, x₁⁽ⁱ⁾, …, x_p⁽ⁱ⁾]', 'One feature for all samples', 'The coefficients'], 1),
+  M('Row i of the design matrix is ___.', ['x⁽ⁱ⁾ᵀ = [1, x₁⁽ⁱ⁾, …, x_p⁽ⁱ⁾]', 'x⁽ⁱ⁾ᵀ = [x₁⁽ⁱ⁾, …, x_p⁽ⁱ⁾, y⁽ⁱ⁾]', 'The i-th feature for all samples', 'The i-th coefficient and its feature'], 0),
   M('The model in matrix form is ___.', ['y = βX', 'y = Xβ + ε', 'y = XᵀX', 'y = X⁻¹β'], 1),
   M('The MSE in matrix form is ___.', ['(1/n)(y − Xβ)ᵀ(y − Xβ)', 'XᵀXβ', '(1/n)Xβ', 'yᵀy'], 0),
   M('aᵀa equals ___.', ['0', '‖a‖² (squared length)', '1', 'a²ᵀ'], 1),
   M('The gradient of the MSE in matrix form is ___.', ['−(2/n)Xᵀ(y − Xβ)', 'XᵀX', '(2/n)yᵀX', 'X(y − β)'], 0),
   M('The normal equations are ___.', ['Xβ = 0', 'XᵀXβ = Xᵀy', 'Xᵀy = 0', 'βᵀβ = 1'], 1),
   M('The closed-form solution is β̂ = ___.', ['(XXᵀ)⁻¹Xy', '(XᵀX)⁻¹Xᵀy', 'Xᵀy', 'X⁻¹y always'], 1),
-  M('To get the normal equation we ___.', ['Run gradient descent', 'Set the gradient to zero and solve', 'Take the log', 'Add noise'], 1),
+  M('To get the normal equation we ___.', ['Set the gradient to zero and solve', 'Set the residuals to zero and solve', 'Run gradient descent until convergence', 'Invert the design matrix X'], 0),
   M('"Baby" (one-feature, no intercept) linear regression gives β = ___.', ['Σxᵢyᵢ / Σxᵢ²', 'Σyᵢ / n', 'Σxᵢ / Σyᵢ', 'Σxᵢ²'], 0),
   M('For the points (2,1), (5,2), (7,3), (8,3), XᵀX = ___.', ['[[4, 22],[22, 142]]', '[[4, 9],[9, 57]]', '[[22, 4],[142, 22]]', '[[1, 2],[5, 7]]'], 0),
   M('For the same points, Xᵀy = ___.', ['[9, 57]', '[4, 22]', '[22, 142]', '[1, 3]'], 0),
-  M('Ordinary Least Squares can be interpreted as minimizing ___.', ['The number of features', 'The length of the residual vector e = y − ŷ', 'The learning rate', 'The likelihood'], 1),
-  M('The set of all linear combinations of the columns of X is the ___.', ['Null space', 'Span / column space of X', 'Residual space', 'Noise'], 1),
+  M('Ordinary Least Squares can be interpreted as minimizing ___.', ['The length of the residual vector e = y − ŷ', 'The length of the coefficient vector β', 'The angle between y and ŷ', 'The length of the projection ŷ'], 0),
+  M('The set of all linear combinations of the columns of X is the ___.', ['Span / column space of X', 'Null space of X', 'Row space of X', 'Residual space of X'], 0),
   M('If each column of X has length n, span(X) is a subspace of ___.', ['ℝᵖ', 'ℝⁿ', 'ℝ', 'ℝ²'], 1),
-  M('ŷ = Xβ̂ is the ___ of y onto the column space of X.', ['Rotation', 'Orthogonal projection', 'Inverse', 'Gradient'], 1),
-  M('The residual vector e of OLS is ___ to every column of X.', ['Parallel', 'Orthogonal (Xᵀe = 0)', 'Equal', 'Proportional'], 1),
-  M('ŷ = X(XᵀX)⁻¹Xᵀy. The matrix H = X(XᵀX)⁻¹Xᵀ is called the ___.', ['Design matrix', 'Projection (hat) matrix', 'Identity', 'Covariance'], 1),
-  M('Which makes the data collinear?', ['n > p + 1', 'One of the features is constant', 'Features have mean zero', 'Features are orthonormal'], 1),
-  M('Which of these also makes the data collinear?', ['x₁ = 3x₂', 'x₁ and x₂ independent', 'Many samples', 'Scaled features'], 0),
-  M('If n < p + 1, ___.', ['The data is collinear and XᵀX is not invertible', 'GD always diverges', 'The model is non-linear', 'Nothing happens'], 0),
-  M('If the data is collinear, ___.', ['We get a unique β', 'We cannot invert XᵀX and cannot get unique estimates', 'The MSE is zero', 'We must use logistic regression'], 1),
+  M('ŷ = Xβ̂ is the ___ of y onto the column space of X.', ['Orthogonal projection', 'Oblique projection', 'Reflection', 'Rotation'], 0),
+  M('The residual vector e of OLS is ___ to every column of X.', ['Orthogonal (Xᵀe = 0)', 'Parallel (Xᵀe = e)', 'Proportional (Xᵀe = βe)', 'Equal in length'], 0),
+  M('ŷ = X(XᵀX)⁻¹Xᵀy. The matrix H = X(XᵀX)⁻¹Xᵀ is called the ___.', ['Projection (hat) matrix', 'Design matrix', 'Covariance matrix', 'Gram matrix'], 0),
+  M('Which makes the data collinear?', ['One of the features is constant', 'One of the features has mean zero', 'The features are orthonormal', 'n > p + 1'], 0),
+  M('Which of these also makes the data collinear?', ['x₁ = 3x₂', 'x₁ = x₂²', 'x₁ and x₂ are independent', 'x₁ and x₂ have variance 1'], 0),
+  M('If n < p + 1, ___.', ['The data is collinear and XᵀX is not invertible', 'The data is collinear but XᵀX is still invertible', 'The data is not collinear but XᵀX is ill-conditioned', 'The data is not collinear and XᵀX is invertible'], 0),
+  M('If the data is collinear, ___.', ['We cannot invert XᵀX and cannot get unique estimates', 'We can invert XᵀX but the estimates are biased', 'We cannot invert XᵀX but gradient descent gives unique estimates', 'We can invert XᵀX but the MSE is not minimal'], 0),
   M('X = [[1,2],[2,4],[3,6]] gives det(XᵀX) = ___.', ['14', '0 (singular)', '56', '1'], 1),
-  M('Highly correlated features make XᵀX ___.', ['Orthonormal', 'Ill-conditioned (nearly singular)', 'The identity', 'Diagonal'], 1),
-  M('Which is a remedy for multicollinearity?', ['Add more correlated features', 'Remove or combine correlated features, or use Ridge', 'Increase the learning rate', 'Remove the intercept'], 1),
-  M('Vectors are orthogonal when ___.', ['They have length 1', 'Their pairwise dot product is 0', 'They are equal', 'They are proportional'], 1),
-  M('Orthonormal means ___.', ['Orthogonal and norm 1', 'Mean zero', 'Correlated', 'Proportional'], 0),
+  M('Highly correlated features make XᵀX ___.', ['Ill-conditioned (nearly singular)', 'Diagonal', 'Orthonormal', 'Well-conditioned'], 0),
+  M('Which is a remedy for multicollinearity?', ['Remove or combine correlated features, or use Ridge', 'Add more correlated features, or use a larger learning rate', 'Remove the intercept, or use Lasso', 'Scale the features, or use SGD'], 0),
+  M('Vectors are orthogonal when ___.', ['Their pairwise dot product is 0', 'Their pairwise dot product is 1', 'They have the same length', 'They are proportional'], 0),
+  M('Orthonormal means ___.', ['Orthogonal and norm 1', 'Orthogonal and mean 0', 'Uncorrelated and norm 1', 'Independent and mean 0'], 0),
   M('If the features are orthonormal, XᵀX = ___ and β = ___.', ['0, 0', 'I, Xᵀy', 'X, y', 'I, (Xᵀy)⁻¹'], 1),
-  M('If features have mean zero, are uncorrelated and have variance 1, then ___.', ['Each coefficient can be computed independently (p separate regressions)', 'The model cannot be trained', 'β₀ = 0 always', 'GD diverges'], 0),
+  M('If features have mean zero, are uncorrelated and have variance 1, then ___.', ['Each coefficient can be computed independently (p separate regressions)', 'All coefficients are equal to the correlation with y', 'The intercept equals the mean of y and the slopes are zero', 'The design matrix equals the identity matrix'], 0),
   M('If all features have mean zero, β₀ = ___.', ['0', '(1/n) Σ yᵢ (the mean of y)', 'Σ xᵢ', '1'], 1),
-  M('Centering the features ___ the model.', ['Changes', 'Does not affect', 'Destroys', 'Doubles'], 1),
+  M('Centering the features ___ the model.', ['Does not affect', 'Improves', 'Changes the slopes of', 'Removes the intercept from'], 0),
   M('SVD writes any matrix as X = ___.', ['USVᵀ (U, V orthonormal columns, S diagonal)', 'XᵀX', 'LU', 'QQᵀ'], 0),
   M('With the SVD, β = ___.', ['VS⁻¹Uᵀy', 'UᵀSy', 'XᵀX', 'SUV'], 0),
   M('With the SVD (centered data), ŷ = ___.', ['UUᵀy', 'VVᵀy', 'Sy', 'XᵀXy'], 0),
-  M('β = (XᵀX)⁻¹Xᵀy is ___.', ['Good for computation and analysis', 'Good for mathematical analysis but terrible for computation', 'Never correct', 'Only for logistic regression'], 1),
+  M('β = (XᵀX)⁻¹Xᵀy is ___.', ['Good for mathematical analysis but terrible for computation', 'Good for computation but terrible for mathematical analysis', 'Good for both analysis and computation', 'Only valid when X is square'], 0),
   M('The cost of inverting XᵀX is about ___ in the number of features.', ['O(1)', 'O(n)', 'O(n³)', 'O(log n)'], 2),
-  M('The inversion is numerically unstable when XᵀX is ___.', ['Diagonal', 'Near-singular (close to non-invertible)', 'The identity', 'Small'], 1),
-  M('Strong correlations between features lead to ___.', ['Large singular values', 'Small singular values → coefficients blowing up, high uncertainty', 'Zero error', 'Faster GD'], 1),
-  M('Why use gradient descent even when a direct solution exists?', ['GD is always exact', 'GD applies to a much broader set of models and can be easier to implement', 'GD needs no data', 'GD has no hyperparameters'], 1),
-  M('Gradient descent will not work well if features are ___.', ['Scaled', 'Unscaled', 'Numerical', 'Centered'], 1),
-  M('With unscaled features, the cost surface looks like ___.', ['A balanced bowl', 'A long, narrow valley', 'A flat plane', 'A cone'], 1),
-  M('Which method stores only the current parameters?', ['Normal equation', 'Gradient descent', 'SVD', 'Matrix inversion'], 1),
-  M('Which method gives an exact solution if the inverse exists?', ['Gradient descent', 'Normal equation', 'SGD', 'Mini-batch GD'], 1),
-  M('Which method can use stochastic versions (SGD) and mini-batches?', ['Normal equation', 'Gradient descent', 'Both', 'Neither'], 1),
-  M('Which method needs a learning rate?', ['Normal equation', 'Gradient descent', 'Both', 'Neither'], 1),
-  M('Which method is not suitable for very large datasets?', ['Gradient descent', 'Normal equation', 'SGD', 'Mini-batch'], 1),
+  M('The inversion is numerically unstable when XᵀX is ___.', ['Near-singular (close to non-invertible)', 'Diagonal', 'Large', 'Symmetric'], 0),
+  M('Strong correlations between features lead to ___.', ['Small singular values → coefficients blowing up, high uncertainty', 'Large singular values → coefficients shrinking, low uncertainty', 'Small singular values → faster gradient descent', 'Large singular values → unstable gradient descent'], 0),
+  M('Why use gradient descent even when a direct solution exists?', ['GD applies to a much broader set of models and can be easier to implement', 'GD always gives a more exact solution than the normal equation', 'GD does not need the features to be scaled', 'GD has no hyperparameters to tune'], 0),
+  M('Gradient descent will not work well if features are ___.', ['Unscaled', 'Centered', 'Orthonormal', 'Categorical'], 0),
+  M('With unscaled features, the cost surface looks like ___.', ['A long, narrow valley', 'A balanced round bowl', 'A saddle', 'A flat plane with one hole'], 0),
+  M('Which method stores only the current parameters?', ['Gradient descent', 'Normal equation', 'SVD', 'Both'], 0),
+  M('Which method gives an exact solution if the inverse exists?', ['Normal equation', 'Gradient descent', 'Stochastic gradient descent', 'Mini-batch gradient descent'], 0),
+  M('Which method can use stochastic versions (SGD) and mini-batches?', ['Gradient descent', 'Normal equation', 'Both', 'Neither'], 0),
+  M('Which method needs a learning rate?', ['Gradient descent', 'Normal equation', 'Both', 'Neither'], 0),
+  M('Which method is not suitable for very large datasets?', ['Normal equation', 'Gradient descent', 'Stochastic gradient descent', 'Mini-batch gradient descent'], 0),
 
   T('Multiple linear regression has more than one predictor.', true),
   T('Y = β₀ + β₁X² + β₂ log(X) + ε is a linear model.', true, 'It is linear in the coefficients β.'),
@@ -2704,48 +2766,48 @@ items: [
 
 LECT0.l4 = { ln: 'L4', name: 'Probabilistic Linear Regression', title: 'Lecture 04 (03a)', covers: 'goal of the lecture, pmf and pdf, expectation, variance, covariance, correlation, independence vs uncorrelated, error and prediction as distributions, X not random, y random, true relationship g, i.i.d. noise, coin example, Gaussian likelihood, E(y) and Var(y), MLE = OLS, MMSE, negative log-likelihood, slope = Cov/Var and its interpretation',
 items: [
-  M('The goal of probabilistic linear regression is to derive the same cost function using ___.', ['Gradient descent', 'The principle of maximum likelihood', 'SVD', 'Cross-validation'], 1),
-  M('A discrete random variable is described by a ___.', ['pdf', 'pmf (probability mass function)', 'cdf only', 'loss'], 1),
-  M('A continuous random variable is described by a ___.', ['pmf', 'pdf (probability density function)', 'design matrix', 'histogram only'], 1),
-  M('For a pdf, ___.', ['Σ f(x) = 0', '∫ f(x) dx = 1', 'f(x) ≤ 0', 'f(x) = 1'], 1),
-  M('The expectation E[X] is ___.', ['The most likely value', 'The weighted average of the values, weighted by their probabilities', 'The largest value', 'Always a possible value of X'], 1),
+  M('The goal of probabilistic linear regression is to derive the same cost function using ___.', ['The principle of maximum likelihood', 'The principle of least squares', 'Bayesian inference', 'The method of moments'], 0),
+  M('A discrete random variable is described by a ___.', ['pmf (probability mass function)', 'pdf (probability density function)', 'cdf only', 'histogram only'], 0),
+  M('A continuous random variable is described by a ___.', ['pdf (probability density function)', 'pmf (probability mass function)', 'cdf only', 'histogram only'], 0),
+  M('For a pdf, ___.', ['∫ f(x) dx = 1', 'Σ f(x) = 1', '∫ f(x) dx = 0', 'f(x) ≤ 1 for all x'], 0),
+  M('The expectation E[X] is ___.', ['The weighted average of the values, weighted by their probabilities', 'The most likely value of X', 'The middle value of X', 'The average of the smallest and largest values'], 0),
   M('Values 3, 4, 6, 8 with probabilities 0.1, 0.2, 0.4, 0.3. E[X] = ___.', ['5.25', '5.9', '6', '21'], 1),
-  M('The mean and variance of a random variable are ___.', ['Random variables', 'Numbers (not random)', 'Always zero', 'Vectors'], 1),
+  M('The mean and variance of a random variable are ___.', ['Numbers (not random)', 'Random variables', 'Functions of x', 'Vectors'], 0),
   M('Var[X] = ___.', ['E[X]²', 'E[(X − E[X])²] = E[X²] − (E[X])²', 'E[X] − E[X²]', '√E[X]'], 1),
-  M('If X has low variance, its values ___.', ['Are far from the mean', 'Are clustered tightly around the mean', 'Are all zero', 'Are negative'], 1),
+  M('If X has low variance, its values ___.', ['Are clustered tightly around the mean', 'Are spread far from the mean', 'Are mostly negative', 'Are close to zero'], 0),
   M('Cov[X, Y] = ___.', ['E[XY] − E[X]E[Y]', 'E[X] + E[Y]', 'Var X · Var Y', 'E[X²]'], 0),
-  M('Covariance measures ___.', ['How X and Y deviate from their means together', 'The mean of X', 'The pdf area', 'The number of samples'], 0),
+  M('Covariance measures ___.', ['How X and Y deviate from their means together', 'How far X is from its mean on average', 'The strength of the linear relationship on a scale from −1 to 1', 'The probability that X and Y are independent'], 0),
   M('Corr[X, Y] = ___.', ['Cov[X,Y] · Var X', 'Cov[X,Y] / √(Var(X)Var(Y))', 'E[XY]', 'Var X / Var Y'], 1),
-  M('Var(X + Y) = Var(X) + Var(Y) if and only if ___.', ['X = Y', 'Cov(X, Y) = 0', 'E[X] = 0', 'X, Y are Gaussian'], 1),
-  M('Which is true?', ['Zero correlation implies independence', 'Independence implies zero correlation', 'Correlation implies causation', 'Independent variables have correlation 1'], 1),
-  M('Y = X² with X symmetric around 0: X and Y are ___.', ['Independent and uncorrelated', 'Uncorrelated but dependent', 'Correlated and independent', 'Perfectly correlated'], 1),
-  M('Correlation only measures the lack of a ___ relationship.', ['Any', 'Straight-line (linear)', 'Causal', 'Quadratic'], 1),
+  M('Var(X + Y) = Var(X) + Var(Y) if and only if ___.', ['Cov(X, Y) = 0', 'E[X] = E[Y]', 'Var(X) = Var(Y)', 'X and Y are Gaussian'], 0),
+  M('Which is true?', ['Independence implies zero correlation', 'Zero correlation implies independence', 'Zero correlation implies zero covariance only for Gaussians', 'Independence implies correlation 1'], 0),
+  M('Y = X² with X symmetric around 0: X and Y are ___.', ['Uncorrelated but dependent', 'Correlated and dependent', 'Uncorrelated and independent', 'Correlated but independent'], 0),
+  M('Correlation only measures the lack of a ___ relationship.', ['Straight-line (linear)', 'Causal', 'Monotonic', 'Quadratic'], 0),
   M('X, Y uncorrelated ⇔ ___.', ['E[XY] = E[X]E[Y]', 'E[X] = E[Y]', 'Var X = Var Y', 'X = Y'], 0),
-  M('In probabilistic linear regression, X is ___.', ['Random', 'Known, not random', 'The noise', 'Unknown'], 1),
-  M('For fixed X, y is ___.', ['Not random', 'A random variable (because of ε)', 'Always zero', 'The parameters'], 1),
-  M('Treating the error as a distribution means ___.', ['The points lie exactly on the line', 'The points are spread around the line according to the distribution', 'There is no error', 'The error is fixed'], 1),
-  M('Treating the prediction as a distribution tells us ___.', ['Nothing', 'How confident we are about the prediction', 'The learning rate', 'The number of features'], 1),
-  M('The errors εᵢ are assumed to be ___.', ['Uniform and dependent', 'i.i.d. Gaussian: N(0, σ²)', 'Always positive', 'Equal to y'], 1),
+  M('In probabilistic linear regression, X is ___.', ['Known, not random', 'Random with a Gaussian distribution', 'Random with an unknown distribution', 'Unknown and estimated'], 0),
+  M('For fixed X, y is ___.', ['A random variable (because of ε)', 'A fixed number (because X is fixed)', 'A random variable (because β is random)', 'A fixed number (because ε has mean 0)'], 0),
+  M('Treating the error as a distribution means ___.', ['The points are spread around the line according to the distribution', 'The points lie on the line and the distribution is over β', 'The line itself is random and the points are fixed', 'The error has the same value for every point'], 0),
+  M('Treating the prediction as a distribution tells us ___.', ['How confident we are about the prediction', 'How many features influence the prediction', 'Whether the prediction is above or below the line', 'How large the learning rate should be'], 0),
+  M('The errors εᵢ are assumed to be ___.', ['i.i.d. Gaussian: N(0, σ²)', 'i.i.d. uniform: U(−σ, σ)', 'Independent Gaussian with different variances', 'Correlated Gaussian: N(0, Σ)'], 0),
   M('i.i.d. stands for ___.', ['Independent and identically distributed', 'Inverse identity distribution', 'Integrated in distribution', 'Identical and inversely dependent'], 0),
-  M('Successive throws of a fair coin are i.i.d. because ___.', ['The coin remembers', 'The coin has no memory (independent) and every throw is 50/50 (identical)', 'The coin is biased', 'The throws are correlated'], 1),
-  M('ε ~ N(0, σ²Iₙ) means ___.', ['Mean σ², variance 0', 'Mean 0, variance σ², and noise samples independent', 'Mean 1', 'All errors equal'], 1),
+  M('Successive throws of a fair coin are i.i.d. because ___.', ['The coin has no memory (independent) and every throw is 50/50 (identical)', 'The coin has no memory (identical) and every throw is 50/50 (independent)', 'The throws alternate (independent) and the coin is fair (identical)', 'The coin is fair (independent) and the throws are counted (identical)'], 0),
+  M('ε ~ N(0, σ²Iₙ) means ___.', ['Mean 0, variance σ², and noise samples independent', 'Mean 0, variance σ², and noise samples correlated', 'Mean σ², variance 1, and noise samples independent', 'Mean 0, variance 1, and noise samples independent'], 0),
   M('E(yᵢ) = ___.', ['σ²', 'βᵀx⁽ⁱ⁾', '0', 'εᵢ'], 1),
   M('yᵢ ~ ___.', ['N(0, 1)', 'N(βᵀx⁽ⁱ⁾, σ²)', 'Bernoulli', 'Uniform'], 1),
   M('Var(y) = ___.', ['σ²', '0', 'βᵀx', '1'], 0, 'Var(Xβ) = 0 since Xβ is not random, so Var(y) = Var(ε) = σ².'),
-  M('P(y | X, β) is called the ___.', ['Prior', 'Likelihood of the observations given the parameters', 'Loss', 'Posterior'], 1),
-  M('MLE chooses β that ___.', ['Minimizes the likelihood', 'Makes the observed data most likely (maximizes the likelihood)', 'Sets β = 0', 'Maximizes the MSE'], 1),
-  M('Why do we take the log of the likelihood?', ['To make it negative', 'The product becomes a sum and the exp disappears (easier), same maximum', 'To add noise', 'It changes the answer'], 1),
-  M('Maximizing the Gaussian log-likelihood is equivalent to minimizing ___.', ['Σ (yᵢ − βᵀx⁽ⁱ⁾)²', 'Σ yᵢ', 'σ²', 'Cross-entropy'], 0),
-  M('For linear regression with Gaussian noise, MLE is equivalent to ___.', ['Logistic regression', 'OLS (least squares)', 'Lasso', 'K-means'], 1),
-  M('OLS is also an ___ estimator because it minimizes the mean squared error.', ['MAP', 'MMSE', 'ML only', 'Bayes'], 1),
-  M('Maximizing the log-likelihood = minimizing the ___.', ['Likelihood', 'Negative log-likelihood', 'Variance', 'Learning rate'], 1),
-  M('σ² in the model is ___.', ['A coefficient', 'The irreducible error: the minimum achievable expected MSE', 'The learning rate', 'The bias'], 1),
+  M('P(y | X, β) is called the ___.', ['Likelihood of the observations given the parameters', 'Posterior of the parameters given the observations', 'Prior of the parameters', 'Marginal of the observations'], 0),
+  M('MLE chooses β that ___.', ['Makes the observed data most likely (maximizes the likelihood)', 'Makes the parameters most likely given the data (maximizes the posterior)', 'Minimizes the variance of the observed data', 'Maximizes the prior probability of β'], 0),
+  M('Why do we take the log of the likelihood?', ['The product becomes a sum and the exp disappears (easier), same maximum', 'The product becomes a sum and the maximum becomes a minimum', 'The sum becomes a product and the exp disappears', 'The likelihood becomes positive and the maximum changes'], 0),
+  M('Maximizing the Gaussian log-likelihood is equivalent to minimizing ___.', ['Σ (yᵢ − βᵀx⁽ⁱ⁾)²', 'Σ |yᵢ − βᵀx⁽ⁱ⁾|', 'Σ log(yᵢ − βᵀx⁽ⁱ⁾)', 'Σ (yᵢ − βᵀx⁽ⁱ⁾) / σ'], 0),
+  M('For linear regression with Gaussian noise, MLE is equivalent to ___.', ['OLS (least squares)', 'Ridge regression', 'Lasso regression', 'Least absolute deviation'], 0),
+  M('OLS is also an ___ estimator because it minimizes the mean squared error.', ['MMSE', 'MAP', 'MLE', 'Bayes'], 0),
+  M('Maximizing the log-likelihood = minimizing the ___.', ['Negative log-likelihood', 'Log-likelihood', 'Likelihood', 'Inverse likelihood'], 0),
+  M('σ² in the model is ___.', ['The irreducible error: the minimum achievable expected MSE', 'The reducible error: the part of the MSE the model can remove', 'The variance of the coefficients', 'The variance of the features'], 0),
   M('β̂₁ = ___.', ['Var(x) / Cov(x, y)', 'Cov(x, y) / Var(x)', 'ȳ − x̄', 'Cov(x, y) · Var(x)'], 1),
   M('β̂₀ = ___.', ['ȳ − β̂₁x̄', 'x̄ − β̂₁ȳ', 'Cov / Var', '0'], 0),
-  M('If Cov(x, y) < 0, then ___.', ['β₁ > 0', 'β₁ < 0: as x increases, y tends to decrease', 'β₁ = 0', 'β₀ < 0'], 1),
-  M('If β₁ = 0, the regression line is ___.', ['Vertical', 'Horizontal: x does not affect y', 'Diagonal', 'Undefined'], 1),
-  M('Var(x) in β₁ = Cov/Var measures ___.', ['How x and y move together', 'The spread of x around its mean', 'The noise', 'The slope'], 1),
-  M('The population data are ___ of the true underlying relationship g.', ['Exact copies', 'Noisy observations', 'Inverses', 'Gradients'], 1),
+  M('If Cov(x, y) < 0, then ___.', ['β₁ < 0: as x increases, y tends to decrease', 'β₁ > 0: as x increases, y tends to increase', 'β₀ < 0: the line crosses below the origin', 'β₁ = 0: x does not affect y'], 0),
+  M('If β₁ = 0, the regression line is ___.', ['Horizontal: x does not affect y', 'Vertical: y does not affect x', 'Through the origin', 'Undefined'], 0),
+  M('Var(x) in β₁ = Cov/Var measures ___.', ['The spread of x around its mean', 'The spread of y around its mean', 'How x and y move together', 'The spread of the residuals'], 0),
+  M('The population data are ___ of the true underlying relationship g.', ['Noisy observations', 'Exact samples', 'Biased estimates', 'Linear transformations'], 0),
 
   T('The goal of Lecture 4 is to reach the MSE cost function again, through a probabilistic lens.', true),
   T('Probabilities of a discrete random variable sum to 1.', true),
@@ -2830,70 +2892,70 @@ items: [
 /* ===== ML questions: Lectures 5–6 ===== */
 LECT0.l5 = { ln: 'L5', name: 'Polynomial Regression, Bias–Variance & Regularization', title: 'Lecture 05', covers: 'polynomial regression is still linear, high degree, underfitting and overfitting, training vs test error, dealing with each, model risk = bias² + variance + noise, sources of variance, bias/variance notes and the numeric table, regularization and Occam\'s razor, λ, Lasso and Ridge, feature selection, diamond vs circle, constraint t, Ridge gradient and closed form, shrinkage, Hoerl–Kennard, training/validation/test, k-fold CV, LOOCV, hyperparameters',
 items: [
-  M('f(x) = β₀ + β₁x + β₂x² + β₃x³ is ___.', ['Not linear regression', 'Still linear regression (linear in β)', 'Logistic regression', 'Clustering'], 1),
-  M('In polynomial regression, x², x³ are treated as ___.', ['Noise', 'New features (columns of X)', 'Labels', 'Learning rates'], 1),
-  M('A polynomial of very high degree (e.g. 30) on few points will most likely ___.', ['Underfit', 'Overfit: pass through every point and wiggle', 'Be a straight line', 'Have high bias'], 1),
-  M('Underfitting means the model is ___.', ['Too complex', 'Too simple: does not capture the pattern', 'Perfect', 'Regularized'], 1),
-  M('Overfitting means the model ___.', ['Is too simple', '"Memorizes" the training data, including the noise', 'Has high bias', 'Has high training error'], 1),
-  M('Underfitting = too much ___.', ['Variance', 'Bias', 'Data', 'Regularization only'], 1),
-  M('Overfitting = too much ___.', ['Bias', 'Variance', 'Noise', 'Data'], 1),
+  M('f(x) = β₀ + β₁x + β₂x² + β₃x³ is ___.', ['Still linear regression (linear in β)', 'Not linear regression (non-linear in x)', 'Linear regression only if β₂ = β₃ = 0', 'Non-linear regression (polynomial in β)'], 0),
+  M('In polynomial regression, x², x³ are treated as ___.', ['New features (columns of X)', 'New parameters (entries of β)', 'New targets (columns of y)', 'Interaction terms between features'], 0),
+  M('A polynomial of very high degree (e.g. 30) on few points will most likely ___.', ['Overfit: pass through every point and wiggle', 'Underfit: miss the pattern and be too smooth', 'Fit well: more degrees always help', 'Fail to train: the cost is non-convex'], 0),
+  M('Underfitting means the model is ___.', ['Too simple: does not capture the pattern', 'Too complex: captures the noise as well', 'Too regularized: all coefficients are zero', 'Too slow: gradient descent did not converge'], 0),
+  M('Overfitting means the model ___.', ['"Memorizes" the training data, including the noise', '"Ignores" the training data and predicts the mean', 'Has high training error and high test error', 'Has too few parameters to capture the pattern'], 0),
+  M('Underfitting = too much ___.', ['Bias', 'Variance', 'Noise', 'Data'], 0),
+  M('Overfitting = too much ___.', ['Variance', 'Bias', 'Regularization', 'Data'], 0),
   M('An overfitting model has ___ training error and ___ test error.', ['high, low', 'low, high', 'high, high', 'low, low'], 1),
   M('An underfitting model has ___ training error and ___ test error.', ['high, high', 'low, high', 'low, low', 'high, low'], 0),
-  M('As model complexity increases, the training error ___.', ['Goes up', 'Keeps going down', 'Goes down then up', 'Stays the same'], 1),
-  M('As model complexity increases, the test error ___.', ['Keeps going down', 'Goes down then up (U-shape)', 'Keeps going up', 'Stays zero'], 1),
-  M('To fight underfitting, we may ___.', ['Reduce the model class', 'Increase the model class / create richer features', 'Add regularization', 'Remove data'], 1),
-  M('To fight overfitting, we may ___.', ['Add more complex features', 'Reduce complexity or penalize complex models (regularization)', 'Remove the test set', 'Increase the degree'], 1),
-  M('Model risk (expected test error) = ___.', ['Bias + Variance', 'Bias² + Variance + σ² (noise)', 'Variance − Bias', 'Bias · Variance'], 1),
-  M('Model bias = ___.', ['E[ŷ] − g(x): gap between the truth and the model\'s average prediction', 'Var(ŷ)', 'σ²', 'y − ŷ for one point'], 0),
-  M('Model variance comes from ___.', ['The noise in Y', 'The random training sample x₁, …, xₙ (sensitivity to it)', 'The intercept', 'The test set'], 1),
-  M('Observation variance (noise) is caused by ___.', ['The model', 'Y having random noise εᵢ', 'The learning rate', 'The test set'], 1),
-  M('Which component can no model reduce?', ['Bias', 'Variance', 'Irreducible error σ²', 'All of them'], 2),
-  M('Model risk = total test error = residual error = ___.', ['Training error', 'Mean squared prediction error', 'Bias', 'Learning rate'], 1),
-  M('Model risk is an expectation, therefore it is ___.', ['Random', 'A fixed number (for a given x)', 'Always 0', 'Negative'], 1),
-  M('Increasing complexity usually makes bias ___ and variance ___.', ['↑, ↓', '↓, ↑', '↑, ↑', '↓, ↓'], 1),
-  M('Simple models such as linear regression tend to have ___.', ['Low bias, high variance', 'High bias, low variance', 'Zero error', 'High bias, high variance'], 1),
-  M('Adding a feature usually ___ variance.', ['Decreases', 'Increases', 'Does not change', 'Removes'], 1),
-  M('Adding a good feature ___ bias.', ['Increases', 'Reduces', 'Does not change', 'Doubles'], 1),
-  M('Why can\'t we measure bias and variance exactly on real data?', ['We don\'t know the true g and our noise model might be wrong', 'There is no test set', 'Computers are slow', 'They are always 0'], 0),
-  M('Why can a low training error fool you?', ['It reflects variance only', 'It reflects bias but not much variance; when overfitting, it is low while test error is high', 'It is always high', 'It ignores bias'], 1),
+  M('As model complexity increases, the training error ___.', ['Keeps going down', 'Goes down then up', 'Keeps going up', 'Goes up then down'], 0),
+  M('As model complexity increases, the test error ___.', ['Goes down then up (U-shape)', 'Keeps going down', 'Keeps going up', 'Goes up then down'], 0),
+  M('To fight underfitting, we may ___.', ['Increase the model class / create richer features', 'Reduce the model class / remove features', 'Add regularization / increase λ', 'Use a smaller training set'], 0),
+  M('To fight overfitting, we may ___.', ['Reduce complexity or penalize complex models (regularization)', 'Increase complexity or add polynomial features', 'Increase the learning rate or the number of iterations', 'Remove the validation set and train on more data'], 0),
+  M('Model risk (expected test error) = ___.', ['Bias² + Variance + σ² (noise)', 'Bias + Variance + σ²', 'Bias² + Variance − σ²', 'Bias² · Variance + σ²'], 0),
+  M('Model bias = ___.', ['E[ŷ] − g(x): gap between the truth and the model\'s average prediction', 'Var(ŷ): spread of the predictions across training samples', 'σ²: the noise in the observations', 'y − ŷ: the residual for one point'], 0),
+  M('Model variance comes from ___.', ['The random training sample x₁, …, xₙ (sensitivity to it)', 'The random noise in the observations yᵢ', 'The gap between the truth and the average prediction', 'The random initialization of the parameters'], 0),
+  M('Observation variance (noise) is caused by ___.', ['Y having random noise εᵢ', 'The random training sample', 'The model being too simple', 'The model being too complex'], 0),
+  M('Which component can no model reduce?', ['Irreducible error σ²', 'Bias', 'Variance', 'Bias²'], 0),
+  M('Model risk = total test error = residual error = ___.', ['Mean squared prediction error', 'Mean squared training error', 'Sum of squared residuals', 'Bias squared'], 0),
+  M('Model risk is an expectation, therefore it is ___.', ['A fixed number (for a given x)', 'A random variable (for a given x)', 'A function of the training sample', 'A function of the learning rate'], 0),
+  M('Increasing complexity usually makes bias ___ and variance ___.', ['↓, ↑', '↑, ↓', '↓, ↓', '↑, ↑'], 0),
+  M('Simple models such as linear regression tend to have ___.', ['High bias, low variance', 'Low bias, high variance', 'High bias, high variance', 'Low bias, low variance'], 0),
+  M('Adding a feature usually ___ variance.', ['Increases', 'Decreases', 'Doesn\'t change', 'Halves'], 0),
+  M('Adding a good feature ___ bias.', ['Reduces', 'Increases', 'Does not change', 'Doubles'], 0),
+  M('Why can\'t we measure bias and variance exactly on real data?', ['We don\'t know the true g and our noise model might be wrong', 'We don\'t know the test set and our training set is too small', 'We don\'t know σ² and our model is non-linear', 'We don\'t know the optimal λ and our features are correlated'], 0),
+  M('Why can a low training error fool you?', ['It reflects bias but not much variance; when overfitting, it is low while test error is high', 'It reflects variance but not bias; when underfitting, it is low while test error is high', 'It reflects noise only; when the data is clean, it is low for every model', 'It reflects both bias and variance, so it is always lower than the test error'], 0),
   M('In the numeric table, complexity 5 has Bias² 0.15, Variance 0.25, Irreducible 0.15. Total = ___.', ['0.40', '0.55', '0.25', '0.75'], 1),
-  M('In that table, the optimal complexity is the one with ___.', ['Smallest bias', 'Smallest variance', 'Smallest total error', 'Largest complexity'], 2),
-  M('Regularization adds ___ to the loss.', ['More data', 'A penalty λR(β) on large coefficients', 'A new feature', 'The test error'], 1),
-  M('Regularization follows the principle of ___.', ['Maximum entropy', 'Occam\'s razor: prefer simpler models', 'Gradient ascent', 'Bayes'], 1),
-  M('λ is called the ___.', ['Learning rate', 'Regularization parameter (a hyperparameter)', 'Bias', 'Intercept'], 1),
-  M('Which coefficient is usually not penalized?', ['β₁', 'β₀ (intercept)', 'All are penalized', 'The largest'], 1),
+  M('In that table, the optimal complexity is the one with ___.', ['Smallest total error', 'Smallest bias', 'Smallest variance', 'Equal bias and variance'], 0),
+  M('Regularization adds ___ to the loss.', ['A penalty λR(β) on large coefficients', 'A penalty λR(x) on large features', 'A term for the test error', 'A term for the number of samples'], 0),
+  M('Regularization follows the principle of ___.', ['Occam\'s razor: prefer simpler models', 'Maximum likelihood: prefer likely models', 'Minimum variance: prefer stable models', 'Maximum entropy: prefer uncertain models'], 0),
+  M('λ is called the ___.', ['Regularization parameter (a hyperparameter)', 'Learning rate (a hyperparameter)', 'Shrinkage coefficient (a parameter)', 'Penalty weight (a parameter learned by GD)'], 0),
+  M('Which coefficient is usually not penalized?', ['β₀ (intercept)', 'β₁ (first slope)', 'The largest coefficient', 'The smallest coefficient'], 0),
   M('LASSO stands for ___.', ['Least Absolute Shrinkage and Selection Operator', 'Linear Average Squared Selection Operator', 'Least Accurate Squares Solution', 'Large Absolute Sum of Squares'], 0),
   M('Lasso uses the penalty ___.', ['Σ βⱼ²', 'Σ |βⱼ| (L1)', 'Σ βⱼ', 'max βⱼ'], 1),
   M('Ridge uses the penalty ___.', ['Σ |βⱼ|', 'Σ βⱼ² (L2)', 'Σ log βⱼ', 'Σ βⱼ³'], 1),
-  M('Which can set coefficients to exactly zero (feature selection)?', ['Ridge', 'Lasso', 'OLS', 'Both'], 1),
-  M('Ridge shrinks coefficients ___.', ['To exactly 0', 'Towards 0 but never exactly 0 (keeps all features)', 'Away from 0', 'Not at all'], 1),
-  M('Ridge is more suited when ___.', ['Only a few features are relevant', 'All features are potentially important', 'There is no noise', 'n < 2'], 1),
-  M('Lasso is more suited when ___.', ['All features are important', 'Only a few features are truly relevant', 'Features are orthonormal', 'There is one feature'], 1),
+  M('Which can set coefficients to exactly zero (feature selection)?', ['Lasso', 'Ridge', 'Both Lasso and Ridge', 'Neither Lasso nor Ridge'], 0),
+  M('Ridge shrinks coefficients ___.', ['Towards 0 but never exactly 0 (keeps all features)', 'To exactly 0 for the least useful features', 'Towards their OLS values', 'Towards the same value'], 0),
+  M('Ridge is more suited when ___.', ['All features are potentially important', 'Only a few features are truly relevant', 'The features are orthonormal', 'The number of features is small'], 0),
+  M('Lasso is more suited when ___.', ['Only a few features are truly relevant', 'All features are potentially important', 'The features are highly correlated', 'The number of samples is small'], 0),
   M('The Lasso constraint region in 2D is a ___; Ridge is a ___.', ['circle, diamond', 'diamond, circle', 'square, line', 'circle, circle'], 1),
-  M('Why does Lasso often give zero coefficients?', ['Its diamond region has corners on the axes, where the loss contours tend to touch', 'Its circle is smooth', 'It uses squared values', 'It has no λ'], 0),
-  M('In the constraint form ‖β‖ ≤ t, a large t gives ___.', ['A simple model, underfitting', 'A complex model, possibly overfitting', 'Predictions all 0', 'No change'], 1),
-  M('A tiny t gives ___.', ['Overfitting', 'Predictions (almost) all 0', 'The OLS solution', 'Infinite coefficients'], 1),
-  M('A very high λ leads to ___.', ['Overfitting (low bias, high variance)', 'Underfitting (high bias, low variance)', 'The OLS solution', 'No effect'], 1),
-  M('λ = 0 gives ___.', ['All coefficients 0', 'Ordinary least squares (no regularization)', 'Lasso', 'A constant model'], 1),
+  M('Why does Lasso often give zero coefficients?', ['Its diamond region has corners on the axes, where the loss contours tend to touch', 'Its circle region is smooth, so the loss contours touch it on the axes', 'Its penalty is squared, so small coefficients are pushed to zero', 'Its penalty has no λ, so coefficients are not shrunk'], 0),
+  M('In the constraint form ‖β‖ ≤ t, a large t gives ___.', ['A complex model, possibly overfitting', 'A simple model, possibly underfitting', 'Predictions (almost) all 0', 'The same model as t = 0'], 0),
+  M('A tiny t gives ___.', ['Predictions (almost) all 0', 'The OLS solution', 'A complex model, possibly overfitting', 'Infinite coefficients'], 0),
+  M('A very high λ leads to ___.', ['Underfitting (high bias, low variance)', 'Overfitting (low bias, high variance)', 'The OLS solution (no shrinkage)', 'Unstable coefficients'], 0),
+  M('λ = 0 gives ___.', ['Ordinary least squares (no regularization)', 'All coefficients equal to 0', 'A constant model (intercept only)', 'The maximum shrinkage'], 0),
   M('The Ridge gradient is ___.', ['−(2/n)Xᵀ(y − Xβ)', '−(2/n)Xᵀ(y − Xβ) + 2λβ', '2λβ only', 'Xᵀy + λ'], 1),
   M('The Ridge closed-form solution is β = ___.', ['(XᵀX)⁻¹Xᵀy', '(XᵀX + nλI)⁻¹Xᵀy', 'Xᵀy', '(XᵀX − λI)⁻¹y'], 1),
-  M('The Ridge GD update β ← (1 − 2ηλ)β + … is called ___.', ['Momentum', 'Weight decay', 'Dropout', 'Softmax'], 1),
-  M('Ridge is an example of a ___ estimator.', ['Maximum entropy', 'Shrinkage', 'Unbiased', 'Clustering'], 1),
-  M('Adding nλI to XᵀX ___.', ['Makes it singular', 'Makes it invertible even with collinear features', 'Removes the intercept', 'Does nothing'], 1),
-  M('Hoerl and Kennard (1970) showed that if XᵀX has full rank, ___.', ['λ_opt = 0', 'λ_opt > 0', 'Lasso is better', 'OLS is biased'], 1),
-  M('Why does Lasso have no simple closed form?', ['|β| has no derivative at 0', 'It has no loss', 'It is non-linear in x', 'It needs a test set'], 0),
-  M('The test set should be used ___.', ['To tune λ', 'Only once, at the very end, to assess final performance', 'For training', 'Every iteration'], 1),
-  M('The validation set is used for ___.', ['Final evaluation', 'Hyperparameter tuning / assessing the model during development', 'Nothing', 'Fitting β'], 1),
-  M('Why not tune the model using the test set?', ['It is too small', 'We\'d be factoring test information into the design → it no longer represents unseen data', 'It is illegal', 'It has no labels'], 1),
-  M('A common rule of thumb for a training/test split is ___.', ['50/50', '90/10', '10/90', '100/0'], 1),
-  M('k-fold cross-validation is used when ___.', ['The dataset is huge', 'The dataset is not large enough for a reliable split', 'There are no labels', 'The model is linear'], 1),
-  M('In k-fold CV, we train on ___ folds and validate on ___.', ['1, k − 1', 'k − 1, the remaining 1', 'k, k', 'all, none'], 1),
-  M('n-fold CV (k = n) is called ___.', ['Bootstrap', 'Leave-one-out CV (LOOCV)', 'Hold-out', 'Grid search'], 1),
-  M('A rule of thumb for k is ___.', ['k = 2', 'k = 10', 'k = n always', 'k = 1'], 1),
-  M('Cross-validation measures the performance of ___.', ['A given model', 'A model-building procedure', 'The test set', 'The noise'], 1),
-  M('After choosing the hyperparameters with CV, the final model is fitted on ___.', ['The validation fold only', 'All the available data', 'The test set only', 'Nothing'], 1),
-  M('A hyperparameter is a value ___.', ['Learned by gradient descent', 'Chosen before the model is fit to data', 'Equal to β₀', 'Computed by OLS'], 1),
-  M('Which is NOT a hyperparameter?', ['Polynomial degree', 'Learning rate η', 'Regularization penalty λ', 'The coefficient β₁'], 3),
+  M('The Ridge GD update β ← (1 − 2ηλ)β + … is called ___.', ['Weight decay', 'Momentum', 'Learning-rate decay', 'Early stopping'], 0),
+  M('Ridge is an example of a ___ estimator.', ['Shrinkage', 'Unbiased', 'Maximum entropy', 'Minimum variance'], 0),
+  M('Adding nλI to XᵀX ___.', ['Makes it invertible even with collinear features', 'Makes it singular when features are collinear', 'Makes it diagonal', 'Removes the effect of the intercept'], 0),
+  M('Hoerl and Kennard (1970) showed that if XᵀX has full rank, ___.', ['λ_opt > 0', 'λ_opt = 0', 'λ_opt < 0', 'λ_opt = 1'], 0),
+  M('Why does Lasso have no simple closed form?', ['|β| has no derivative at 0', '|β| is not convex', 'Its loss is non-linear in x', 'Its penalty depends on the data'], 0),
+  M('The test set should be used ___.', ['Only once, at the very end, to assess final performance', 'Repeatedly, to tune λ and the model class', 'Together with the training set, to fit β', 'Once per epoch, to check convergence'], 0),
+  M('The validation set is used for ___.', ['Hyperparameter tuning / assessing the model during development', 'Final evaluation of the chosen model', 'Fitting the coefficients β', 'Estimating the irreducible error'], 0),
+  M('Why not tune the model using the test set?', ['We\'d be factoring test information into the design → it no longer represents unseen data', 'We\'d be using too few samples → the estimate of the test error would be noisy', 'We\'d be overfitting the training set → the training error would be too low', 'We\'d be using unlabeled data → the test error could not be computed'], 0),
+  M('A common rule of thumb for a training/test split is ___.', ['90/10', '50/50', '70/30', '99/1'], 0),
+  M('k-fold cross-validation is used when ___.', ['The dataset is not large enough for a reliable split', 'The dataset is too large for a single split', 'The model has no hyperparameters', 'The test set is unavailable'], 0),
+  M('In k-fold CV, we train on ___ folds and validate on ___.', ['k − 1, the remaining 1', '1, the remaining k − 1', 'k/2, the other k/2', 'k, a separate test fold'], 0),
+  M('n-fold CV (k = n) is called ___.', ['Leave-one-out CV (LOOCV)', 'Hold-out CV', 'Stratified CV', 'Bootstrap CV'], 0),
+  M('A rule of thumb for k is ___.', ['k = 10', 'k = 2', 'k = n', 'k = 100'], 0),
+  M('Cross-validation measures the performance of ___.', ['A model-building procedure', 'A single trained model', 'The test set', 'The irreducible error'], 0),
+  M('After choosing the hyperparameters with CV, the final model is fitted on ___.', ['All the available data', 'The training folds only', 'The validation folds only', 'The test set'], 0),
+  M('A hyperparameter is a value ___.', ['Chosen before the model is fit to data', 'Learned by gradient descent from the data', 'Computed from the closed-form solution', 'Estimated by cross-validation after training'], 0),
+  M('Which is NOT a hyperparameter?', ['The coefficient β₁', 'Polynomial degree', 'Learning rate η', 'Regularization penalty λ'], 0),
 
   T('Polynomial regression is still linear regression.', true),
   T('Adding polynomial features changes the method used to solve the model (we cannot use OLS any more).', false, 'x², x³ are just more columns of X: OLS / GD work exactly the same.'),
@@ -3000,49 +3062,49 @@ items: [
 
 LECT0.l6 = { ln: 'L6', name: 'Logistic Regression & Classification', title: 'Lecture 06', covers: 'classification types, why not linear regression, probability, odds, log-odds, sigmoid and its properties, handball example, threshold and decision boundary, non-linear boundary (circle), GLM, why not MSE, cross-entropy, Bernoulli and MLE, entropy, gradient and no closed form, confusion matrix, accuracy and imbalance, precision, recall, specificity, FPR, F1, tradeoffs, ROC and AUC, one-vs-all, softmax, multi-class confusion matrix, pros and cons, linear vs logistic',
 items: [
-  M('In classification, the target y is ___.', ['Continuous', 'Categorical (a class)', 'Always 0', 'A probability density'], 1),
+  M('In classification, the target y is ___.', ['Categorical (a class)', 'Continuous (a real number)', 'A probability density', 'A cluster index'], 0),
   M('Binary classification has y ∈ ___.', ['ℝ', '{0, 1}', '{0, …, K−1} with K > 2', '[0, ∞)'], 1),
   M('Classifying a patient as healthy, cold, flu or pneumonia is ___ classification.', ['Binary', 'Multi-class (multinomial)', 'Regression', 'Clustering'], 1),
-  M('Classification ___ the feature space with a decision boundary.', ['Fits a curve through', 'Partitions', 'Ignores', 'Averages'], 1),
-  M('Why not use linear regression for classification?', ['It is too slow', 'Its output goes below 0 and above 1, not a valid probability', 'It needs no data', 'It is non-convex'], 1),
-  M('Another problem of linear regression for classification is that its squared loss ___.', ['Is non-convex', 'Penalizes even correct predictions made with high confidence', 'Has no gradient', 'Ignores errors'], 1),
-  M('Logistic regression models ___.', ['y directly', 'The probability P(y = 1 | x)', 'The variance', 'The clusters'], 1),
-  M('Odds = ___.', ['p(1 − p)', 'p / (1 − p)', '(1 − p)/p', 'log p'], 1),
+  M('Classification ___ the feature space with a decision boundary.', ['Partitions', 'Projects', 'Fits a curve through', 'Scales'], 0),
+  M('Why not use linear regression for classification?', ['Its output goes below 0 and above 1, not a valid probability', 'Its output is always between 0 and 1, so it cannot separate classes', 'Its cost is non-convex when the targets are 0/1', 'Its decision boundary is non-linear'], 0),
+  M('Another problem of linear regression for classification is that its squared loss ___.', ['Penalizes even correct predictions made with high confidence', 'Penalizes only incorrect predictions made with low confidence', 'Ignores predictions far from the decision boundary', 'Gives the same loss for every misclassified point'], 0),
+  M('Logistic regression models ___.', ['The probability P(y = 1 | x)', 'The class y directly', 'The log of y', 'The odds of x'], 0),
+  M('Odds = ___.', ['p / (1 − p)', '(1 − p) / p', 'p (1 − p)', 'log p'], 0),
   M('If p = 0.75, the odds are ___.', ['0.75', '3', '0.25', '1/3'], 1),
-  M('Odds of 3 mean the event is ___.', ['3% likely', '3 times more likely to happen than not', 'Impossible', 'Certain'], 1),
+  M('Odds of 3 mean the event is ___.', ['3 times more likely to happen than not', '3 times less likely to happen than not', 'Happening with probability 0.3', 'Happening with probability 3%'], 0),
   M('The logit (log-odds) maps (0, 1) to ___.', ['(0, 1)', '(−∞, +∞)', '[0, ∞)', '{0, 1}'], 1),
-  M('In logistic regression, the log-odds is modelled as ___.', ['σ(x)', 'A linear function βᵀx', 'A constant', 'x²'], 1),
+  M('In logistic regression, the log-odds is modelled as ___.', ['A linear function βᵀx', 'A sigmoid function σ(βᵀx)', 'An exponential function e^(βᵀx)', 'A quadratic function (βᵀx)²'], 0),
   M('σ(z) = ___.', ['1/(1 + e^z)', '1/(1 + e^(−z))', 'e^(−z)', 'log(z)'], 1),
   M('σ(0) = ___.', ['0', '0.5', '1', '∞'], 1),
   M('As z → +∞, σ(z) → ___.', ['0', '0.5', '1', '∞'], 2),
-  M('The sigmoid is the inverse of the ___.', ['Exponential', 'Logit (log-odds)', 'Softmax', 'MSE'], 1),
+  M('The sigmoid is the inverse of the ___.', ['Logit (log-odds)', 'Exponential', 'Softmax', 'Log-loss'], 0),
   M('1 − σ(t) = ___.', ['σ(t)', 'σ(−t)', '1/σ(t)', '0'], 1),
   M('σ\'(t) = ___.', ['σ(t)²', 'σ(t)(1 − σ(t))', '1 − σ(t)', 'e^t'], 1),
-  M('In logistic regression, z = βᵀx and ___.', ['ŷ = z', 'ŷ = σ(z)', 'ŷ = log z', 'ŷ = z²'], 1),
+  M('In logistic regression, z = βᵀx and ___.', ['ŷ = σ(z)', 'ŷ = z', 'ŷ = log(z)', 'ŷ = e^z'], 0),
   M('Handball: β = [0.1, −0.5], x = [20, 1]. z = ___.', ['2.5', '1.5', '−0.5', '20.5'], 1),
   M('P(goal) = σ(1.5) ≈ ___.', ['0.5', '0.817', '0.223', '1.5'], 1),
-  M('With threshold 0.5, we predict class 1 when ___.', ['βᵀx < 0', 'βᵀx ≥ 0', 'βᵀx = 1', 'Always'], 1),
-  M('The decision boundary βᵀx = 0 is ___.', ['A circle always', 'Linear (line / plane / hyperplane)', 'Undefined', 'Exponential'], 1),
-  M('Logistic regression is a ___ classifier.', ['Non-linear', 'Linear', 'Tree', 'Distance-based'], 1),
-  M('z = −1 + x₁² + x₂² with threshold 0.5. The boundary is ___.', ['The line x₁ + x₂ = 1', 'A circle of radius 1', 'A parabola', 'There is none'], 1),
-  M('Logistic regression is a ___ model.', ['Linear model in the output', 'Generalized Linear Model (GLM)', 'Clustering model', 'Tree model'], 1),
-  M('Why not use MSE for logistic regression?', ['It is too simple', 'With the sigmoid it is non-convex (local minima), errors are Bernoulli not Gaussian, and it barely punishes very wrong predictions', 'It is convex', 'It has no derivative'], 1),
-  M('The loss used for logistic regression is ___.', ['MSE', 'Cross-entropy (log-loss)', 'Hinge', 'L1'], 1),
+  M('With threshold 0.5, we predict class 1 when ___.', ['βᵀx ≥ 0', 'βᵀx ≤ 0', 'βᵀx ≥ 0.5', 'βᵀx ≥ 1'], 0),
+  M('The decision boundary βᵀx = 0 is ___.', ['Linear (line / plane / hyperplane)', 'A sigmoid curve', 'A circle around the origin', 'Non-linear in x'], 0),
+  M('Logistic regression is a ___ classifier.', ['Linear', 'Non-linear', 'Tree-based', 'Distance-based'], 0),
+  M('z = −1 + x₁² + x₂² with threshold 0.5. The boundary is ___.', ['A circle of radius 1', 'A circle of radius 0.5', 'The line x₁ + x₂ = 1', 'A parabola x₂ = x₁²'], 0),
+  M('Logistic regression is a ___ model.', ['Generalized Linear Model (GLM)', 'General Non-linear Model', 'Linear model in the output', 'Latent variable model'], 0),
+  M('Why not use MSE for logistic regression?', ['With the sigmoid it is non-convex, errors are Bernoulli not Gaussian, and it barely punishes very wrong predictions', 'With the sigmoid it is convex, errors are Gaussian not Bernoulli, and it punishes wrong predictions too much', 'With the sigmoid it has no gradient, so gradient descent cannot be used', 'With the sigmoid its minimum is not at the true parameters'], 0),
+  M('The loss used for logistic regression is ___.', ['Cross-entropy (log-loss)', 'Mean squared error', 'Hinge loss', 'Absolute error'], 0),
   M('For y = 1, the loss is ___.', ['−log(1 − p̂)', '−log(p̂)', 'p̂²', '(1 − p̂)²'], 1),
   M('For y = 0, the loss is ___.', ['−log(p̂)', '−log(1 − p̂)', 'p̂', '0'], 1),
   M('The combined log-loss for one point is ___.', ['−y log p̂ − (1 − y) log(1 − p̂)', 'y − p̂', '(y − p̂)²', 'log(p̂/y)'], 0),
-  M('If y = 1 and p̂ → 0, the loss → ___.', ['0', '1', '∞', '−∞'], 2),
-  M('Cross-entropy for logistic regression is ___.', ['Non-convex', 'Convex', 'Linear', 'Constant'], 1),
-  M('Each label in logistic regression follows a ___ distribution.', ['Gaussian', 'Bernoulli', 'Uniform', 'Poisson'], 1),
+  M('If y = 1 and p̂ → 0, the loss → ___.', ['∞', '1', '0', '−∞'], 0),
+  M('Cross-entropy for logistic regression is ___.', ['Convex', 'Non-convex', 'Linear in β', 'Quadratic in β'], 0),
+  M('Each label in logistic regression follows a ___ distribution.', ['Bernoulli', 'Gaussian', 'Binomial with n trials', 'Uniform'], 0),
   M('P(Y = y) for a Bernoulli variable is ___.', ['p^y (1 − p)^(1−y)', 'py', 'e^(−p)', '1/p'], 0),
-  M('Minimizing the log-loss is equivalent to ___.', ['Minimizing the likelihood', 'Maximizing the (log-)likelihood (MLE)', 'Maximizing the MSE', 'Regularization'], 1),
-  M('Entropy measures ___.', ['Accuracy', 'The uncertainty of a random variable', 'The learning rate', 'The slope'], 1),
-  M('Which coin has the highest entropy?', ['Always heads', 'Fair coin (p = 0.5)', 'p = 0.9', 'p = 0.99'], 1),
+  M('Minimizing the log-loss is equivalent to ___.', ['Maximizing the (log-)likelihood (MLE)', 'Minimizing the (log-)likelihood', 'Maximizing the MSE', 'Minimizing the entropy of the labels'], 0),
+  M('Entropy measures ___.', ['The uncertainty of a random variable', 'The accuracy of a classifier', 'The variance of a random variable', 'The correlation between two variables'], 0),
+  M('Which coin has the highest entropy?', ['Fair coin (p = 0.5)', 'Coin with p = 0.9', 'Coin with p = 0.99', 'Coin with p = 0.1'], 0),
   M('The gradient of the log-loss is ___.', ['(1/n) Xᵀ(ŷ − y)', 'XᵀX', '−2Xᵀy', 'σ(Xᵀy)'], 0),
-  M('Setting the logistic gradient to zero ___.', ['Gives β = (XᵀX)⁻¹Xᵀy', 'Has no closed-form solution, so we use gradient descent', 'Gives β = 0', 'Is impossible to minimize'], 1),
+  M('Setting the logistic gradient to zero ___.', ['Has no closed-form solution, so we use gradient descent', 'Gives the closed-form solution β = (XᵀX)⁻¹Xᵀy', 'Gives the closed-form solution β = (XᵀX)⁻¹Xᵀ logit(y)', 'Has a closed-form solution only when the classes are balanced'], 0),
   M('A false positive (FP) is ___.', ['Actual 1, predicted 1', 'Actual 0, predicted 1', 'Actual 1, predicted 0', 'Actual 0, predicted 0'], 1),
   M('A false negative (FN) is ___.', ['Actual 0, predicted 1', 'Actual 1, predicted 0', 'Actual 1, predicted 1', 'Actual 0, predicted 0'], 1),
-  M('Why is it called a confusion matrix?', ['It is confusing to read', 'It shows how each class may be confused for another', 'It has random numbers', 'It was invented by Confucius'], 1),
+  M('Why is it called a confusion matrix?', ['It shows how each class may be confused for another', 'It shows how confused the classifier is on average', 'It mixes the training and test predictions', 'It shows how the thresholds confuse the predictions'], 0),
   M('Accuracy = ___.', ['TP/(TP + FP)', '(TP + TN)/n', 'TP/(TP + FN)', 'TN/(TN + FP)'], 1),
   M('Precision = ___.', ['TP/(TP + FP)', 'TP/(TP + FN)', 'TN/(TN + FP)', '(TP + TN)/n'], 0),
   M('Recall (sensitivity, TPR) = ___.', ['TP/(TP + FP)', 'TP/(TP + FN)', 'FP/(FP + TN)', 'TN/n'], 1),
@@ -3053,25 +3115,25 @@ items: [
   M('Cancer example: TP 6, FN 2, FP 5, TN 21. Accuracy ≈ ___.', ['55%', '75%', '79%', '81%'], 2),
   M('In the same example, predicting "everyone healthy" gives accuracy ≈ ___.', ['24%', '50%', '76%', '100%'], 2),
   M('This shows that accuracy can be misleading when ___.', ['Data is balanced', 'Classes are imbalanced', 'n is large', 'TP = 0'], 1),
-  M('Precision is most important when ___ are costly (e.g. spam filter).', ['FN', 'FP', 'TN', 'TP'], 1),
-  M('Recall is most important when ___ are costly (e.g. cancer detection).', ['FP', 'FN', 'TN', 'TP'], 1),
-  M('A high-recall classifier ___.', ['Misses many sick people', 'Finds most sick people but misdiagnoses some healthy ones (FP)', 'Has no FP', 'Has accuracy 100%'], 1),
-  M('Which is a limitation of F1?', ['It uses TN too much', 'It ignores TN and gives equal importance to precision and recall', 'It is always 1', 'It cannot be computed'], 1),
-  M('The ROC curve plots ___.', ['Precision vs recall', 'TPR (y) vs FPR (x) for all thresholds', 'Loss vs iterations', 'Bias vs variance'], 1),
+  M('Precision is most important when ___ are costly (e.g. spam filter).', ['FP', 'FN', 'TN', 'TP'], 0),
+  M('Recall is most important when ___ are costly (e.g. cancer detection).', ['FN', 'FP', 'TN', 'TP'], 0),
+  M('A high-recall classifier ___.', ['Finds most sick people but misdiagnoses some healthy ones (FP)', 'Finds few sick people but never misdiagnoses healthy ones', 'Finds most sick people and never misdiagnoses healthy ones', 'Misses most sick people but has high precision'], 0),
+  M('Which is a limitation of F1?', ['It ignores TN and gives equal importance to precision and recall', 'It ignores TP and gives more importance to precision', 'It depends on the threshold and ignores FP', 'It can only be computed for balanced data'], 0),
+  M('The ROC curve plots ___.', ['TPR (y) vs FPR (x) for all thresholds', 'Precision (y) vs recall (x) for all thresholds', 'TPR (y) vs threshold (x)', 'FPR (y) vs TPR (x) for all thresholds'], 0),
   M('ROC stands for ___.', ['Rate Of Classification', 'Receiver Operating Characteristic', 'Recall Over Cost', 'Random Output Curve'], 1),
   M('With threshold 0 (everything predicted positive), TPR = ___ and FPR = ___.', ['0, 0', '1, 1', '1, 0', '0, 1'], 1),
-  M('A perfect classifier\'s ROC curve passes through ___.', ['(1, 0)', 'The top-left corner (FPR 0, TPR 1)', 'The diagonal', '(0.5, 0.5)'], 1),
-  M('Random guessing gives the ___ on the ROC plot.', ['Top-left corner', 'Diagonal line, AUC = 0.5', 'x-axis', 'AUC = 1'], 1),
-  M('AUC = 1 means ___.', ['Random classifier', 'Perfect classifier', 'Worst classifier', 'Balanced data'], 1),
-  M('A limitation of AUC is that ___.', ['It is hard to compute', 'It gives no information about well-calibrated probabilities and treats all errors equally', 'It is always 0.5', 'It needs only one threshold'], 1),
-  M('One-vs-all trains ___.', ['One model for all classes', 'One binary classifier per class (that class vs the rest)', 'k-fold models', 'A regression model'], 1),
-  M('A drawback of one-vs-all is that ___.', ['It is too accurate', 'It loses a valid probabilistic interpretation', 'It cannot be trained', 'It needs no data'], 1),
+  M('A perfect classifier\'s ROC curve passes through ___.', ['The top-left corner (FPR 0, TPR 1)', 'The top-right corner (FPR 1, TPR 1)', 'The bottom-left corner (FPR 0, TPR 0)', 'The center (FPR 0.5, TPR 0.5)'], 0),
+  M('Random guessing gives the ___ on the ROC plot.', ['Diagonal line, AUC = 0.5', 'Diagonal line, AUC = 1', 'Horizontal line, AUC = 0.5', 'Top-left corner, AUC = 0'], 0),
+  M('AUC = 1 means ___.', ['Perfect classifier', 'Random classifier', 'Classifier worse than random', 'Classifier with equal TPR and FPR'], 0),
+  M('A limitation of AUC is that ___.', ['It gives no information about well-calibrated probabilities and treats all errors equally', 'It depends on a single threshold and ignores FN', 'It cannot be computed for imbalanced data', 'It only works for multi-class problems'], 0),
+  M('One-vs-all trains ___.', ['One binary classifier per class (that class vs the rest)', 'One binary classifier per pair of classes', 'One multi-class classifier for all classes', 'One classifier per training fold'], 0),
+  M('A drawback of one-vs-all is that ___.', ['It loses a valid probabilistic interpretation', 'It cannot handle more than three classes', 'It needs a separate dataset per class', 'It gives the same probability for every class'], 0),
   M('Softmax gives P(y = k | x) = ___.', ['σ(β_kᵀx)', 'e^(β_kᵀx) / Σᵢ e^(βᵢᵀx)', 'β_kᵀx', 'log(β_k)'], 1),
-  M('For two classes, softmax regression is equivalent to ___.', ['Linear regression', 'Logistic regression', 'Lasso', 'k-means'], 1),
-  M('Adding the same vector to all β_k in softmax ___.', ['Doubles the probabilities', 'Does not change the probabilities (one β can be fixed to 0)', 'Breaks the model', 'Makes them negative'], 1),
-  M('In a multi-class confusion matrix, correct classifications are on the ___.', ['First row', 'Diagonal', 'Last column', 'Corners'], 1),
-  M('Which is a con of logistic regression?', ['Slow at classification', 'Linear decision boundary (too simple for complex problems) and no closed form', 'No probabilistic view', 'Cannot be extended to many classes'], 1),
-  M('The best threshold for accuracy is ___ 0.5.', ['Always', 'Not necessarily (e.g. class imbalance)', 'Never', 'Equal to'], 1),
+  M('For two classes, softmax regression is equivalent to ___.', ['Logistic regression', 'Linear regression', 'One-vs-all with two models', 'Ridge regression'], 0),
+  M('Adding the same vector to all β_k in softmax ___.', ['Does not change the probabilities (one β can be fixed to 0)', 'Scales all the probabilities by the same factor', 'Shifts all the probabilities by the same amount', 'Changes the predicted class'], 0),
+  M('In a multi-class confusion matrix, correct classifications are on the ___.', ['Diagonal', 'First row', 'First column', 'Off-diagonal'], 0),
+  M('Which is a con of logistic regression?', ['Linear decision boundary (too simple for complex problems) and no closed form', 'Non-linear decision boundary and no probabilistic interpretation', 'Slow at classification and cannot be regularized', 'Cannot be extended to more than two classes'], 0),
+  M('The best threshold for accuracy is ___ 0.5.', ['Not necessarily (e.g. class imbalance)', 'Always', 'Never', 'Always below'], 0),
 
   T('Logistic regression is used for classification despite its name.', true),
   T('Linear regression outputs values always between 0 and 1.', false, 'A line goes <b>below 0 and above 1</b>.'),
@@ -3217,22 +3279,22 @@ DG_ML.roc.items.forEach(it => { if (it.n === 0) delete it.n; });
 
 /* ---------- mixed review: comparisons between models + questions that link lectures ---------- */
 const ALLX0 = [
-  M('Which model has a closed-form solution?', ['Logistic regression', 'Linear regression (OLS) and Ridge', 'Lasso', 'Softmax'], 1),
-  M('Which pair of loss and noise assumption is correct?', ['Linear regression: cross-entropy, Bernoulli', 'Logistic regression: MSE, Gaussian', 'Linear regression: MSE, Gaussian; logistic: cross-entropy, Bernoulli', 'Both: MSE'], 2),
-  M('Which idea appears in both linear and logistic regression?', ['Normal equation', 'The loss comes from maximum likelihood', 'Softmax', 'AUC'], 1),
-  M('Which method can train linear regression, Ridge, Lasso and logistic regression?', ['Normal equation', 'Gradient descent (or numerical optimization)', 'Matrix inversion only', 'Confusion matrix'], 1),
-  M('Polynomial regression, Ridge and logistic regression are all ___ in the coefficients.', ['Non-linear', 'Linear (inside)', 'Quadratic', 'Exponential'], 1),
+  M('Which model has a closed-form solution?', ['Linear regression (OLS) and Ridge', 'Linear regression (OLS) and Lasso', 'Logistic regression and Ridge', 'Logistic regression and Softmax'], 0),
+  M('Which pair of loss and noise assumption is correct?', ['Linear regression: MSE, Gaussian; logistic: cross-entropy, Bernoulli', 'Linear regression: cross-entropy, Bernoulli; logistic: MSE, Gaussian', 'Linear regression: MSE, Bernoulli; logistic: cross-entropy, Gaussian', 'Both: MSE with Gaussian noise'], 0),
+  M('Which idea appears in both linear and logistic regression?', ['The loss comes from maximum likelihood', 'The parameters come from the normal equation', 'The output passes through a sigmoid', 'The decision boundary is a threshold on y'], 0),
+  M('Which method can train linear regression, Ridge, Lasso and logistic regression?', ['Gradient descent (or numerical optimization)', 'The normal equation', 'Matrix inversion of XᵀX', 'Singular value decomposition'], 0),
+  M('Polynomial regression, Ridge and logistic regression are all ___ in the coefficients.', ['Linear (inside)', 'Non-linear (inside)', 'Non-parametric', 'Unsupervised'], 0),
   M('Which evaluation metric belongs to regression?', ['Accuracy', 'RMSE', 'Recall', 'AUC'], 1),
   M('Which evaluation metric belongs to classification?', ['MSE', 'RMSE', 'F1', 'R²'], 2),
-  M('The gradient of MSE for linear regression is −(2/n)Xᵀ(y − ŷ); for logistic it is (1/n)Xᵀ(ŷ − y). What do they have in common?', ['Nothing', 'Both are "error (ŷ − y) times the features"', 'Both have closed forms', 'Both are zero'], 1),
-  M('Overfitting, the bias–variance tradeoff and regularization apply to ___.', ['Only linear regression', 'Only logistic regression', 'Both linear and logistic regression', 'Neither'], 2),
-  M('Ridge helps with ___ (Lecture 3 problem) by making ___ invertible.', ['Underfitting, X', 'Multicollinearity, XᵀX + nλI', 'Noise, σ²', 'Classification, σ'], 1),
-  M('σ² appears in Lecture 4 as the noise variance and in Lecture 5 as ___.', ['The bias', 'The irreducible error in Bias² + Var + σ²', 'The learning rate', 'λ'], 1),
-  M('Which model would you use to predict whether a tumor is malignant?', ['Linear regression', 'Logistic regression', 'Polynomial regression', 'k-fold CV'], 1),
-  M('Which model would you use to predict tomorrow\'s temperature?', ['Logistic regression', 'Linear (or polynomial) regression', 'Softmax', 'One-vs-all'], 1),
-  M('A hyperparameter in each model: GD → ___, Ridge → ___, polynomial → ___.', ['β, β, β', 'η, λ, degree', 'σ, σ, σ', 'TP, FP, FN'], 1),
-  M('You have 10 million samples and 50,000 features. Which solver?', ['Normal equation', 'Gradient descent (SGD / mini-batch)', 'Inverting XᵀX by hand', 'LOOCV'], 1),
-  M('You have 50 samples and 3 features, and want the exact answer. Which solver?', ['Gradient descent with η = 10', 'Normal equation', 'Softmax', 'Lasso only'], 1),
+  M('The gradient of MSE for linear regression is −(2/n)Xᵀ(y − ŷ); for logistic it is (1/n)Xᵀ(ŷ − y). What do they have in common?', ['Both are "error (ŷ − y) times the features"', 'Both have the same closed-form solution', 'Both are zero at the optimum of a non-convex loss', 'Both depend on the sigmoid derivative'], 0),
+  M('Overfitting, the bias–variance tradeoff and regularization apply to ___.', ['Both linear and logistic regression', 'Only linear regression', 'Only logistic regression', 'Only polynomial regression'], 0),
+  M('Ridge helps with ___ (Lecture 3 problem) by making ___ invertible.', ['Multicollinearity, XᵀX + nλI', 'Overfitting, XᵀX − nλI', 'Underfitting, XᵀX + I', 'Noise, Xᵀy + λ'], 0),
+  M('σ² appears in Lecture 4 as the noise variance and in Lecture 5 as ___.', ['The irreducible error in Bias² + Var + σ²', 'The model variance in Bias² + Var + σ²', 'The bias term in Bias² + Var + σ²', 'The regularization strength λ'], 0),
+  M('Which model would you use to predict whether a tumor is malignant?', ['Logistic regression', 'Linear regression', 'Polynomial regression', 'Ridge regression'], 0),
+  M('Which model would you use to predict tomorrow\'s temperature?', ['Linear (or polynomial) regression', 'Logistic regression', 'Softmax regression', 'One-vs-all classification'], 0),
+  M('A hyperparameter in each model: GD → ___, Ridge → ___, polynomial → ___.', ['η, λ, degree', 'β, λ, degree', 'η, β, degree', 'η, λ, β'], 0),
+  M('You have 10 million samples and 50,000 features. Which solver?', ['Gradient descent (SGD / mini-batch)', 'Normal equation', 'Matrix inversion with SVD', 'Leave-one-out cross-validation'], 0),
+  M('You have 50 samples and 3 features, and want the exact answer. Which solver?', ['Normal equation', 'Stochastic gradient descent', 'Mini-batch gradient descent', 'Gradient descent with early stopping'], 0),
   T('Both linear regression with MSE and logistic regression with cross-entropy have convex losses.', true),
   T('The normal equation can be used to train logistic regression.', false, 'Logistic regression has <b>no closed form</b>: use GD.'),
   T('MSE = MLE under Gaussian noise; cross-entropy = MLE under a Bernoulli model.', true),
@@ -3276,15 +3338,15 @@ const ALLX0 = [
 
 /* ===== ML: gap-fill after the slide-by-slide coverage check ===== */
 LECT0.l1.items.push(
-  M('Smartphone assistants like Apple Siri use ML for ___.', ['Payroll', 'Speech recognition and question answering', 'Sorting files', 'Charging the battery'], 1),
-  M('Which other application of reinforcement learning is mentioned in the lecture?', ['House prices', 'Designing new drug compounds / controlling cooling systems', 'Diabetes risk', 'Spam labels'], 1),
-  M('Unusual patterns of sensor readings in a nuclear power plant is an example of ___.', ['Generating patterns', 'Recognizing anomalies', 'Regression', 'Reinforcement learning'], 1),
-  M('Generating images or motion sequences is an example of ___.', ['Recognizing patterns', 'Generating patterns', 'Anomaly detection', 'Prediction'], 1),
-  M('Which is a prerequisite of the course?', ['Biology', 'Probability, linear algebra and Python programming', 'Accounting', 'Chemistry'], 1),
-  M('Which of these is NOT a library/framework mentioned for ML?', ['PyTorch', 'TensorFlow', 'Theano', 'Photoshop'], 3),
-  M('Models in the model class can range from super simple to very complex. Which is an example of each?', ['Linear / tree stumps → deep neural networks', 'Deep nets → linear', 'Payroll → Siri', 'MSE → L1'], 0),
-  M('The UCI Diabetes dataset contains, besides BMI, columns such as ___.', ['Price and rooms', 'Age, sex and blood pressure', 'Points per game', 'Reward'], 1),
-  M('Formally, the model class is ___.', ['A single function', 'A set M ⊆ {f | f: X → Y} of possible models', 'The dataset', 'The loss'], 1),
+  M('Smartphone assistants like Apple Siri use ML for ___.', ['Speech recognition and question answering', 'Speech synthesis and battery management', 'Face recognition and file sorting', 'Image generation and translation'], 0),
+  M('Which other application of reinforcement learning is mentioned in the lecture?', ['Designing new drug compounds / controlling cooling systems', 'Predicting house prices / diabetes risk', 'Detecting spam / credit card fraud', 'Clustering customers / compressing images'], 0),
+  M('Unusual patterns of sensor readings in a nuclear power plant is an example of ___.', ['Recognizing anomalies', 'Generating patterns', 'Recognizing patterns', 'Prediction'], 0),
+  M('Generating images or motion sequences is an example of ___.', ['Generating patterns', 'Recognizing patterns', 'Recognizing anomalies', 'Prediction'], 0),
+  M('Which is a prerequisite of the course?', ['Probability, linear algebra and Python programming', 'Calculus, statistics and C++ programming', 'Probability, databases and Java programming', 'Linear algebra, optimization and R programming'], 0),
+  M('Which of these is NOT a library/framework mentioned for ML?', ['Photoshop', 'PyTorch', 'TensorFlow', 'Theano'], 0),
+  M('Models in the model class can range from super simple to very complex. Which is an example of each?', ['Linear / tree stumps → deep neural networks', 'Deep neural networks → linear / tree stumps', 'Decision trees → linear regression', 'Logistic regression → polynomial regression'], 0),
+  M('The UCI Diabetes dataset contains, besides BMI, columns such as ___.', ['Age, sex and blood pressure', 'Age, weight and height', 'Sex, glucose and insulin', 'Blood pressure, cholesterol and diet'], 0),
+  M('Formally, the model class is ___.', ['A set M ⊆ {f | f: X → Y} of possible models', 'A single function f: X → Y chosen by the learner', 'A set of datasets D ⊆ X × Y', 'A set of loss functions L: Y × Y → ℝ'], 0),
   T('In the UCI diabetes example, the attributes have been mean-centered at zero and re-scaled to have variance one.', true),
   T('The data in supervised learning usually consists of observations on different aspects of objects.', true),
   T('If not stated otherwise, we assume numerical features.', true),
@@ -3297,16 +3359,16 @@ LECT0.l1.items.push(
 );
 LECT0.l2.items.push(
   M('In y⁽ⁱ⁾ = β₀ + β₁x₁⁽ⁱ⁾ + … + β_px_p⁽ⁱ⁾ + ε⁽ⁱ⁾, x_k⁽ⁱ⁾ is ___.', ['The k-th sample of the i-th feature', 'The i-th sample of the k-th feature', 'The k-th coefficient', 'The error'], 1),
-  M('"Fitting" a linear regression model means ___.', ['Collecting data', 'Finding the coefficients βₖ that best model y as a function of the features', 'Plotting the data', 'Choosing a learning rate'], 1),
-  M('Using MSE implicitly says the cost of an error should reflect the ___ distance between prediction and truth.', ['Absolute', 'Quadratic (squared)', 'Logarithmic', 'Zero'], 1),
+  M('"Fitting" a linear regression model means ___.', ['Finding the coefficients βₖ that best model y as a function of the features', 'Finding the features xₖ that best explain the target y', 'Finding the learning rate η that makes gradient descent converge', 'Finding the noise σ² that best describes the residuals'], 0),
+  M('Using MSE implicitly says the cost of an error should reflect the ___ distance between prediction and truth.', ['Quadratic (squared)', 'Absolute', 'Logarithmic', 'Exponential'], 0),
   T('The lecture focuses on how linear regression is used in ML, not on causal inference or experimental design.', true),
   T('In linear regression, y is a number, while each feature xᵢ can be basically anything (after encoding).', true),
   T('With MSE we need the residuals to be summed, then squared.', false, 'Square each residual <b>first</b>, then sum and divide by n.'),
   T('The best-fit line still has some error, but captures the general pattern.', true)
 );
 LECT0.l4.items.push(
-  M('In y = Xβ + ε, X is also called the ___ variable.', ['Dependent', 'Independent, predictor or explanatory', 'Random', 'Response'], 1),
-  M('The data distribution P(y | x, β) describes ___.', ['How likely an observation y is, given x and β', 'The prior of β', 'The learning rate', 'The test error'], 0),
+  M('In y = Xβ + ε, X is also called the ___ variable.', ['Independent, predictor or explanatory', 'Dependent, response or target', 'Latent or hidden', 'Random or noise'], 0),
+  M('The data distribution P(y | x, β) describes ___.', ['How likely an observation y is, given x and β', 'How likely the parameters β are, given x and y', 'How likely an input x is, given y and β', 'How likely the noise ε is, given β'], 0),
   T('Random variables are fully described by their probability distributions.', true),
   T('Uncorrelated random variables can still be non-linearly dependent.', true)
 );
@@ -3318,12 +3380,12 @@ LECT0.l5.items.push(
 );
 LECT0.l6.items.push(
   M('Classifying an object as desk / chair / monitor / bookcase is ___.', ['Binary classification', 'Multi-class classification', 'Regression', 'Clustering'], 1),
-  M('TPR is the probability that ___.', ['A negative sample is classified as positive', 'A positive sample is correctly classified as positive', 'A sample is negative', 'The model is calibrated'], 1),
-  M('FPR is the probability that ___.', ['A negative sample is incorrectly classified as positive', 'A positive sample is missed', 'A positive sample is found', 'Accuracy is high'], 0),
-  M('Radar example: with threshold 0, every signal is classified as an airplane. This gives ___.', ['TPR = 0, FPR = 0', 'TPR = 1, FPR = 1 (the worst possible FPR)', 'TPR = 1, FPR = 0', 'AUC = 1'], 1),
+  M('TPR is the probability that ___.', ['A positive sample is correctly classified as positive', 'A negative sample is incorrectly classified as positive', 'A positive sample is incorrectly classified as negative', 'A negative sample is correctly classified as negative'], 0),
+  M('FPR is the probability that ___.', ['A negative sample is incorrectly classified as positive', 'A positive sample is incorrectly classified as negative', 'A positive sample is correctly classified as positive', 'A negative sample is correctly classified as negative'], 0),
+  M('Radar example: with threshold 0, every signal is classified as an airplane. This gives ___.', ['TPR = 1, FPR = 1 (the worst possible FPR)', 'TPR = 1, FPR = 0 (the best possible FPR)', 'TPR = 0, FPR = 0', 'TPR = 0, FPR = 1'], 0),
   M('Two coins with heads probabilities p₁ and p₂ give results y₁, y₂. Their joint probability is ___.', ['p₁ + p₂', 'p₁^y₁(1−p₁)^(1−y₁) · p₂^y₂(1−p₂)^(1−y₂)', 'y₁y₂', 'p₁p₂ always'], 1),
-  M('Entropy can also be thought of as ___.', ['The learning rate', 'The expected information content of a random variable', 'The slope', 'The accuracy'], 1),
-  M('The recipe for logistic regression is ___.', ['Choose a learning rate only', 'Choose a model, choose a loss (and maybe regularization), minimize the empirical risk', 'Invert XᵀX', 'Compute the AUC'], 1),
+  M('Entropy can also be thought of as ___.', ['The expected information content of a random variable', 'The expected squared deviation of a random variable', 'The maximum probability of a random variable', 'The number of outcomes of a random variable'], 0),
+  M('The recipe for logistic regression is ___.', ['Choose a model, choose a loss (and maybe regularization), minimize the empirical risk', 'Choose a model, invert XᵀX, compute the coefficients', 'Choose a threshold, compute the confusion matrix, maximize the accuracy', 'Choose a loss, choose a learning rate, compute the AUC'], 0),
   T('Some features, e.g. presence or absence of a symptom, may be binary.', true),
   T('The more imbalanced the data, the more severe the accuracy problem.', true),
   T('If you need well-calibrated probability outputs, ROC/AUC tells you whether they are calibrated.', false, 'ROC/AUC give <b>no</b> information about calibration.'),
@@ -3354,10 +3416,10 @@ LECT0.l2.items.push(
 );
 /* ===== mixed review + mock papers in the university format ===== */
 const ALLX = [
-  M('Which model has a closed-form solution?', ['Logistic regression', 'Linear regression (OLS) and Ridge', 'Lasso', 'Softmax regression'], 1),
-  M('Which pairing of model, cost and noise assumption is correct?', ['Linear regression – cross-entropy – Bernoulli', 'Logistic regression – MSE – Gaussian', 'Linear regression – MSE – Gaussian; logistic regression – cross-entropy – Bernoulli', 'Both use MSE'], 2),
-  M('The same idea gives the cost function of both linear and logistic regression. Which one?', ['The normal equation', 'Maximum likelihood estimation', 'Softmax', 'k-fold cross-validation'], 1),
-  M('Both gradients −(2/n)Xᵀ(y − ŷ) (linear) and (1/n)Xᵀ(ŷ − y) (logistic) have the form:', ['Error (ŷ − y) multiplied by the features', 'The inverse of XᵀX', 'A constant', 'The sigmoid derivative only'], 0),
+  M('Which model has a closed-form solution?', ['Linear regression (OLS) and Ridge', 'Linear regression (OLS) and Lasso', 'Logistic regression and Ridge', 'Logistic regression and Softmax'], 0),
+  M('Which pairing of model, cost and noise assumption is correct?', ['Linear regression – MSE – Gaussian; logistic regression – cross-entropy – Bernoulli', 'Linear regression – cross-entropy – Bernoulli; logistic regression – MSE – Gaussian', 'Linear regression – MSE – Bernoulli; logistic regression – cross-entropy – Gaussian', 'Both use MSE with Gaussian noise'], 0),
+  M('The same idea gives the cost function of both linear and logistic regression. Which one?', ['Maximum likelihood estimation', 'The normal equation', 'Empirical bias minimization', 'k-fold cross-validation'], 0),
+  M('Both gradients −(2/n)Xᵀ(y − ŷ) (linear) and (1/n)Xᵀ(ŷ − y) (logistic) have the form:', ['Error (ŷ − y) multiplied by the features', 'The inverse of XᵀX multiplied by the error', 'The sigmoid derivative multiplied by the error', 'A constant multiplied by the features'], 0),
   M('You must predict whether a tumor is malignant. Which model?', ['Linear regression', 'Logistic regression', 'Polynomial regression', 'Ridge regression'], 1),
   MS('Which of the following apply to BOTH linear and logistic regression?', ['Overfitting and the bias–variance tradeoff', 'Regularization with L1 / L2', 'Training with gradient descent', 'A closed-form normal equation'], [0, 1, 2]),
   MS('Which are hyperparameters in the models of this course?', ['Learning rate α', 'λ in Ridge / Lasso', 'Polynomial degree', 'β₀'], [0, 1, 2]),
@@ -3380,7 +3442,7 @@ const PAPERS = [
    M('In simple linear regression h(x) = β₀ + β₁x, the coefficient β₀ represents:', ['The slope of the line', 'The predicted value of y when x = 0', 'The error term', 'The learning rate'], 1),
    M('Which problem arises when one feature in X is an exact multiple of another?', ['Underfitting', 'XᵀX becomes singular (perfect multicollinearity)', 'The learning rate becomes too small', 'The cost becomes non-convex'], 1),
    M('During gradient descent the cost keeps increasing after every iteration. The most likely reason is:', ['The learning rate is too small', 'The learning rate is too large', 'The dataset is too small', 'The model is non-linear'], 1),
-   M('What is the ideal number of gradient descent iterations? AND WHY?', ['Always 1', 'Always 100', 'It depends on the data and the learning rate: stop when the cost stops decreasing', '0'], 2, 'Stop at convergence: when the change in the cost (or in β) is very small.', { marks: 2 }),
+   M('What is the ideal number of gradient descent iterations? AND WHY?', ['It depends on the data and the learning rate: stop when the cost stops decreasing', 'It depends on the number of features: one iteration per feature', 'It depends on the number of samples: one iteration per sample', 'It is fixed at 100 for convex problems'], 0, 'Stop at convergence: when the change in the cost (or in β) is very small.', { marks: 2 }),
    T('The normal equation β = (XᵀX)⁻¹Xᵀy requires choosing a learning rate.', false, 'No learning rate and no iterations: it is a direct formula.')] },
   { title: 'Essay questions', items: [
    E('What is the cost function of linear regression? Why do we square the errors?', 'J(β) = (1/n)Σ(yᵢ − ŷᵢ)² (often written (1/2n)Σ(h(xᵢ) − yᵢ)²). Squaring: positive and negative errors do not cancel; big errors are punished more; it gives a smooth convex bowl that is easy to minimize. Price: squared units, sensitive to outliers.', ['Cost formula', 'No cancelling', 'Big errors punished / convex', 'Downside: units / outliers'], { marks: 4 }),
@@ -3421,8 +3483,8 @@ const PAPERS = [
    E('(b) Explain how 10-fold cross-validation was used to choose λ for Model D.', 'For each candidate λ (e.g. a grid): split the training data into 10 folds; train on 9, validate on 1; repeat 10 times; average the 10 validation errors. Pick the λ with the lowest average error, then refit on all the training data. The test set is not used.', ['10 folds, train 9 validate 1', 'Repeat and average for each λ', 'Pick best λ, refit; test untouched'], { marks: 4 }),
    E('(c) Would Lasso be a better choice than Ridge here? Discuss.', 'With 15 polynomial terms, many may be useless: Lasso can set them exactly to zero (feature selection, simpler interpretable model). Ridge keeps all terms and handles the strong correlation between x, x², x³… better. Choose by cross-validation.', ['Lasso: zeros / feature selection', 'Ridge: keeps all, handles correlated terms', 'Decide with CV'], { marks: 4 }),
    E('(d) Why must the test set not be used to choose λ?', 'Then test information leaks into the model design: the test error is too optimistic and no longer represents unseen data. Tune on validation / CV, use the test set once at the end.', ['Leak / optimistic estimate', 'Tune on validation, test once'], { marks: 4 }),
-   M('(e) Choose the correct answer: in Lasso, increasing λ from 0 upward will:', ['Increase all coefficients', 'Set more and more coefficients exactly to zero', 'Leave the coefficients unchanged', 'Decrease the bias'], 1, '', { marks: 3 }),
-   M('(f) Choose the correct answer: the training loss decreases very slowly and the parameters change only a little each iteration. The most likely cause is:', ['The learning rate is too high', 'The learning rate is too small', 'The model has too few parameters', 'The data is perfectly linear'], 1, '', { marks: 3 })] },
+   M('(e) Choose the correct answer: in Lasso, increasing λ from 0 upward will:', ['Set more and more coefficients exactly to zero', 'Shrink all coefficients towards zero but never exactly zero', 'Increase all coefficients', 'Decrease the bias of the model'], 0, '', { marks: 3 }),
+   M('(f) Choose the correct answer: the training loss decreases very slowly and the parameters change only a little each iteration. The most likely cause is:', ['The learning rate is too small', 'The learning rate is too high', 'The model has too many parameters', 'The data is not linearly separable'], 0, '', { marks: 3 })] },
   { title: 'Question 3 (8 points) · Reading a curve', items: [
    E(`The figure shows the training and test MSE of a regularized model as λ changes. ${FIG.lam()} (a) Where is the model overfitting and where underfitting? (b) Where are bias and variance high? Explain.`, 'Small λ (left): little regularization → overfitting: low training error, higher test error, high variance. Large λ (right): too much regularization → underfitting: both errors high, high bias. λ_opt = minimum of the test error.', ['Left (small λ) overfitting, high variance', 'Right (large λ) underfitting, high bias', 'λ_opt at minimum test error'], { marks: 8 })] }] },
 
@@ -4091,7 +4153,7 @@ function bootML() {
       LK.forEach(k => row('#' + k, LECT[k].ln, LECT[k].name, BANK(k)));
       row('#all', 'Mix', 'Most important questions', HIGHALL());
       PAPERS.forEach(P => row('#' + P.id, P.ln, P.title, P.qs.flatMap(q => q.items)));
-      sec.append(h('h2', {}, 'Your progress'), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
+      sec.append(h('h2', {}, 'Your progress'), h('div', { class: 'ctl' }, resetBtn(null, '🔄 Clear ALL my answers (start the whole page again)')), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
       sec.append(h('h2', {}, 'How to use it'), h('ol', {},
         h('li', { html: '<b>① Learn</b> a lecture: read each line, press <b>why?</b> when you don\'t see where something comes from.' }),
         h('li', { html: '<b>③ Exam-style questions</b> for the same lecture. Each lecture starts with the <b>real exam questions</b> on it (the green tag shows which exam), then new ones in the same style. Choices are marked at once; for essays, write first, then open the model answer and tick the points you wrote.' }),
@@ -4111,8 +4173,7 @@ function bootML() {
     } else if (L) {
       const L0 = LECT0[id].items;
       sec.append(headEl(`${L.title} · Questions`, L.name, `${L.items.length + L0.length} questions in two parts: <b>Part A</b> – ${L.items.length} questions in the university\'s exam format (real exam questions first); <b>Part B</b> – ${L0.length} more questions in the same exam format that go through the lecture slide by slide, so nothing in the slides is left without a question (repeated questions removed).`));
-      const bReset = h('button', { class: 'btn ghost', type: 'button' }, 'Clear my answers on this lecture and start again');
-      bReset.onclick = () => { if (!confirm('Clear all your answers on this lecture? (Your progress numbers and Mistakes notebook stay.)')) return; const ids = [...L.items, ...L0].map(x => SP + x.id + '-'); Object.keys(localStorage).filter(k => ids.some(p => k.startsWith(p)) && !/-pen$/.test(k)).forEach(k => localStorage.removeItem(k)); render(id); };
+      const bReset = resetBtn([...L.items, ...L0]);
       sec.append(h('div', { class: 'ctl' }, h('a', { class: 'btn ghost', href: '#learn-' + id }, '← Read the explanation'), bReset, h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
       sec.append(h('h2', { class: 'partttl' }, 'Part A · Exam format (like the real NGU papers)'));
       Practice(sec, L.items, EXAM_GROUPS);
@@ -4138,6 +4199,7 @@ function bootML() {
       CalcLab(sec);
     } else if (P) {
       sec.append(headEl(isReal ? 'Real NGU exam · CSAI 420' : 'Mock exam · same format as the real ones', P.title, P.sub));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(P.qs.flatMap(q => q.items), '🔄 Clear my answers on this paper')));
       Paper(sec, P);
     } else if (id === 'mistakes') {
       sec.append(headEl('Review', 'Mistakes notebook', 'Every question you got wrong, in one place. A question leaves after you answer it right twice.'));

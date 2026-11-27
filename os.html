@@ -339,6 +339,19 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 .rail .nav .ln{color:#E4BFCA}
 .rail .nav .ck{color:var(--ngu-green)} .rail .nav a.cur .ck{color:#1C2A1A}
 .rail .nav .grp{color:var(--ngu-cream);letter-spacing:.3em}
+.qtabwrap{margin-top:28px;border-top:2px solid var(--line,#e5d9dc);padding-top:14px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:6px 0}
+@media(max-width:600px){.qtabs button{padding:7px 11px;font-size:13px}}
+.qtabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.qtabs button.on{background:var(--ngu,#7a0c2e);border-color:var(--ngu,#7a0c2e);color:#fff}
+.nav details.navg{margin:2px 0}
+.nav details.navg>summary.grp{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;margin:4px 0 0;border-radius:8px;user-select:none}
+.nav details.navg>summary.grp::-webkit-details-marker{display:none}
+.nav details.navg>summary.grp::before{content:'▸';font-size:11px;transition:transform .15s}
+.nav details.navg[open]>summary.grp::before{transform:rotate(90deg)}
+.nav details.navg>summary.grp:hover{background:rgba(255,255,255,.08)}
+.nav details.navg>summary .gn{margin-left:auto;font-size:10px;opacity:.6;letter-spacing:0}
+.nav details.navg>a{margin-left:10px}
 @media (max-width:860px){.topbar{background:var(--ngu);border-bottom:3px solid var(--ngu-green)}.topbar .brand{color:#fff}}
 .btn,.chip,.whyb{border-radius:6px}
 .box{border-left:5px solid var(--accent)}
@@ -530,8 +543,8 @@ svg.dgm{display:block;width:100%;max-width:640px;height:auto;color:var(--ink)}
   const CAN_SYNC = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === 'localhost' || window.SYNC_FORCE;
   const SDK = window.SYNC_SDK || 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
   const NOTES = 'study-notes';
-  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html' };
-  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', home: 'Front page' };
+  const PAGES = { toc: 'theory.html', os: 'os.html', ml: 'ml.html', pm: 'pm.html', cy: 'cy.html', nw: 'nw.html' };
+  const SUBJ_NAME = { toc: 'Theory of Computing', os: 'Operating Systems', ml: 'Machine Learning', pm: 'Project Management', cy: 'Cyber Security', nw: 'Computer Networks', home: 'Front page' };
   const LS = window.localStorage;
   const set0 = Storage.prototype.setItem, rem0 = Storage.prototype.removeItem;
   const raw = (k, d) => { try { const v = LS.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -793,6 +806,21 @@ const shuffle = (a, seed) => { const r = a.slice(); let s = seed || Math.random(
 const GREEK = { 'λ': 'lambda', 'σ': 'sigma', 'η': 'eta', 'α': 'alpha', 'β': 'beta', 'ε': 'epsilon', 'θ': 'theta', 'μ': 'mu' };
 const norm = t => String(t).normalize('NFKD').toLowerCase().replace(/[λσηαβεθμ]/g, c => GREEK[c]).replace(/[^a-z0-9]+/g, '');
 
+
+/* ---------- 🔄 Clear answers (shared by every subject page) ---------- */
+function clearAnswers(items) {
+  const ids = items ? new Set(items.map(x => x.id)) : null;
+  const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  keys.forEach(k => { if (!k.startsWith(SP)) return; const r = k.slice(SP.length); if (/-pen$/.test(r)) return;
+    if (!ids) { if (/^(mistakes|rightcount|prog|clock-)/.test(r) || /-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/.test(r)) localStorage.removeItem(k); return; }
+    const m = r.match(/^(.*?)-(pick|chk|dd|m\d+|o\d+|f\d+|l\d+|n|w|w-r\d+|g|[a-z]{1,4})$/); if (m && ids.has(m[1])) localStorage.removeItem(k); });
+  if (ids) { const p = store.get('prog', {}); ids.forEach(i => delete p[i]); store.set('prog', p);
+    store.set('mistakes', store.get('mistakes', []).filter(x => !ids.has(x))); const rc = store.get('rightcount', {}); ids.forEach(i => delete rc[i]); store.set('rightcount', rc); }
+  badge();
+}
+function resetBtn(items, label, after) { const b = h('button', { class: 'btn ghost resetb', type: 'button' }, label || '🔄 Clear my answers and solve again');
+  b.onclick = () => { if (!confirm(items ? 'Clear your saved answers for these questions? Your score and progress for them are cleared too, so you can solve them again from zero.' : 'Clear ALL your saved answers on this whole page?')) return; clearAnswers(items); if (after) after(); else location.reload(); }; return b; }
+
 /* ---------- item constructors (used by os_data.js) ---------- */
 const M = (q, opts, a, why, extra) => Object.assign({ t: 'mc', q, opts, a, why }, extra || {});
 const MS = (q, opts, a, why, extra) => Object.assign({ t: 'ms', q, opts, a, why }, extra || {});
@@ -803,6 +831,9 @@ const W = (kind, q, model, points, extra) => Object.assign({ t: 'write', kind, q
 const DIFF = (a, b, rows, extra) => ({ t: 'diff', kind: 'Differentiate', q: `Differentiate between <b>${a}</b> and <b>${b}</b>.`, a, b, rows, extra });
 const MATCH = (q, pairs) => ({ t: 'match', q, pairs });
 const ORD = (q, steps, why) => ({ t: 'order', q, steps, why });
+/* drag & drop: DD(q, buckets, [[chip, bucketIndex], ...], why) · DDO(q, steps, why) = drag the steps into the right order */
+const DD = (q, cats, items, why) => ({ t: 'dd', q, cats, items, why });
+const DDO = (q, steps, why) => ({ t: 'dd', q, cats: steps.map((_, i) => String(i + 1)), items: steps.map((s, i) => [s, i]), why, ord: 1 });
 const NUM = (q, ans, model, unit, extra) => Object.assign({ t: 'num', q, ans, model, unit }, extra || {});
 const SCH = (alg, procs, opts = {}) => ({ t: 'sched', alg, procs, ...opts });
 const LABEL = (q, dg, acc, why) => ({ t: 'label', q, dg, acc, why });
@@ -830,7 +861,7 @@ function diagramSVG(dg) {
 /* ---------- marks ---------- */
 function marksOf(it) {
   if (it.marks != null) return it.marks;
-  return { mc: 1, ms: 1, tf: 1, fill: it.acc ? it.acc.length : 1, write: it.points ? it.points.length : 2, diff: it.rows ? Math.min(4, it.rows.length) : 3, match: Math.ceil((it.pairs || []).length / 2), order: 2, label: Math.ceil((it.acc || []).length / 2), num: 2, sched: 6 }[it.t] || 1;
+  return { mc: 1, ms: 1, tf: 1, fill: it.acc ? it.acc.length : 1, write: it.points ? it.points.length : 2, diff: it.rows ? Math.min(4, it.rows.length) : 3, match: Math.ceil((it.pairs || []).length / 2), order: 2, label: Math.ceil((it.acc || []).length / 2), num: 2, sched: 6, dd: Math.max(1, Math.ceil((it.items || []).length / 2)) }[it.t] || 1;
 }
 
 /* ---------- mistakes ---------- */
@@ -983,6 +1014,33 @@ function Item(host, it, num, mode, onScore) {
     api.grade = () => { let ok = 0; sels.forEach((s, i) => { const good = s.value !== '' && it.pairs[+s.value][1] === it.pairs[i][1]; s.classList.toggle('good', good); s.classList.toggle('bad', !good); if (good) ok++; }); const g = Math.round(max * ok / sels.length * 2) / 2; show(ok === sels.length, `<b>${ok} of ${sels.length} right.</b> ${it.pairs.map((p, i) => `${i + 1} → ${letters[right.findIndex(r => r.i === i)]}`).join(' · ')}`); result(g, ok === sels.length); };
     b.onclick = () => api.grade();
   }
+  else if (it.t === 'dd') {
+    card.append(h('div', { class: 'oqt', html: it.q + ` <span class="muted">(${it.ord ? 'drag the steps into the boxes in the right order' : 'drag each card into the right box'} — or tap a card, then tap a box)</span>` }));
+    const key = `${id}-dd`; const saved = store.get(key, {}); let sel = null;
+    const order = shuffle(it.items.map((_, i) => i), (id || 'z').split('').reduce((a, c) => a * 7 + c.charCodeAt(0), 3) & 0xffff);
+    const bank = h('div', { class: 'ddbank' }); const boxes = it.cats.map((c, ci) => h('div', { class: 'ddbox' + (it.ord ? ' ddord' : ''), 'data-c': ci }, h('div', { class: 'ddcap', html: it.ord ? c + '.' : c }), h('div', { class: 'ddin' })));
+    const chips = {};
+    const place = (i, ci) => { const ch = chips[i]; if (ci == null) bank.append(ch); else boxes[ci].lastChild.append(ch); const sv = store.get(key, {}); if (ci == null) delete sv[i]; else sv[i] = ci; store.set(key, sv); };
+    const pick = i => { if (card.dataset.done) return; if (sel === i) { chips[i].classList.remove('sel'); sel = null; return; } if (sel != null) chips[sel].classList.remove('sel'); sel = i; chips[i].classList.add('sel'); };
+    order.forEach(i => { const ch = h('div', { class: 'ddchip', draggable: 'true', html: it.items[i][0], 'data-i': i }); chips[i] = ch;
+      ch.addEventListener('click', e => { e.stopPropagation(); const bx = ch.parentNode && ch.parentNode.parentNode; if (sel != null && sel !== i && bx && bx.dataset && bx.dataset.c != null) { drop(+bx.dataset.c); return; } if (sel != null && sel !== i && ch.parentNode === bank && chips[sel].parentNode !== bank) { drop(null); return; } pick(i); });
+      ch.addEventListener('dragstart', e => { if (card.dataset.done) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', String(i)); sel = i; ch.classList.add('sel'); });
+      ch.addEventListener('dragend', () => ch.classList.remove('sel')); bank.append(ch); });
+    const drop = ci => { if (sel == null || card.dataset.done) return; const i = sel; chips[i].classList.remove('sel'); sel = null;
+      if (it.ord && ci != null) { const cur = boxes[ci].lastChild.firstChild; if (cur && cur !== chips[i]) place(+cur.dataset.i, null); }
+      place(i, ci); };
+    boxes.forEach((b, ci) => { b.addEventListener('click', () => drop(ci)); b.addEventListener('dragover', e => { e.preventDefault(); b.classList.add('over'); }); b.addEventListener('dragleave', () => b.classList.remove('over')); b.addEventListener('drop', e => { e.preventDefault(); b.classList.remove('over'); drop(ci); }); });
+    bank.addEventListener('click', () => drop(null)); bank.addEventListener('dragover', e => e.preventDefault()); bank.addEventListener('drop', e => { e.preventDefault(); drop(null); });
+    Object.entries(saved).forEach(([i, ci]) => { if (chips[i] && boxes[ci]) boxes[ci].lastChild.append(chips[i]); });
+    const b = h('button', { class: 'btn primary', type: 'button' }, 'Check'); const rs = h('button', { class: 'btn', type: 'button' }, 'Start again');
+    rs.onclick = () => { delete card.dataset.done; fb.hidden = true; store.set(key, {}); order.forEach(i => { chips[i].classList.remove('good', 'bad'); bank.append(chips[i]); }); };
+    card.append(h('div', { class: 'ddwrap' + (it.ord ? ' isord' : '') }, h('div', { class: 'ddboxes' }, ...boxes), h('div', { class: 'ddbanklbl small muted' }, 'Cards:'), bank), ...(mode === 'practice' ? [h('div', { class: 'ctl' }, b, rs)] : []), fb);
+    api.grade = () => { if (card.dataset.done) return; card.dataset.done = 1; let ok = 0; const n = it.items.length;
+      it.items.forEach((x, i) => { const p = chips[i].parentNode.parentNode; const ci = p && p.dataset ? p.dataset.c : undefined; const good = ci != null && it.cats[+ci] === it.cats[x[1]]; chips[i].classList.toggle('good', good); chips[i].classList.toggle('bad', !good); if (good) ok++; });
+      const all = ok === n; const ans = it.ord ? `<ol>${it.items.map(x => `<li>${x[0]}</li>`).join('')}</ol>` : `<ul>${it.cats.map((c, ci) => `<li><b>${c}:</b> ${it.items.filter(x => x[1] === ci).map(x => x[0]).join(' · ') || '—'}</li>`).join('')}</ul>`;
+      show(all, `<b>${all ? 'All correct.' : `${ok} of ${n} in the right place.`}</b> The answer:${ans}${it.why || ''}`); result(all ? max : Math.round(max * ok / n * 2) / 2, all); };
+    b.onclick = () => api.grade();
+  }
   else if (it.t === 'order') {
     card.append(h('div', { class: 'oqt', html: it.q + ' <span class="muted">(write 1 for the first step)</span>' }));
     const sh = shuffle(it.steps.map((s, i) => ({ s, i })), (id || 'y').length * 31 + 3);
@@ -1076,7 +1134,7 @@ const WKINDS = ['Define', 'What happens if', 'Advantages & disadvantages', 'Give
 const groupOf = x => x.t === 'write' ? (WKINDS.includes(x.kind) ? x.kind : 'write') : x.t;
 function Practice(host, items, opts = {}) {
   const gof = opts.groupOf || groupOf; const TT = Object.assign({}, PART_TITLE, opts.titles || {});
-  const order = opts.order || ['mc', 'ms', 'tf', 'fill', 'match', 'order', 'label', 'Define', 'write', 'diff', 'What happens if', 'Advantages & disadvantages', 'Give an example', 'Find the mistake', 'Trace the code', 'num', 'sched'];
+  const order = opts.order || ['mc', 'ms', 'tf', 'fill', 'match', 'dd', 'order', 'label', 'Define', 'write', 'diff', 'What happens if', 'Advantages & disadvantages', 'Give an example', 'Find the mistake', 'Trace the code', 'num', 'sched'];
   let letter = 0;
   order.forEach(t => {
     const its = items.filter(x => gof(x) === t); if (!its.length) return;
@@ -1148,6 +1206,11 @@ function bootOS() {
   PAPERS.forEach(p => p.qs.forEach((q, qi) => q.items.forEach((it, i) => it.id = it.id || `${p.id}-${qi}-${i}`)));
   const REG0 = {};
   const REG = REG0; [...Object.values(LECT).flatMap(L => L.items), ...ALLX, ...PAPERS.flatMap(p => p.qs.flatMap(q => q.items))].forEach(it => REG[it.id] = it);
+  // mix the options once per question (same order every visit, so saved answers stay valid)
+  Object.values(REG).forEach(it => { if (!it || !['mc', 'ms'].includes(it.t) || it._sh || !it.opts || it.opts.some(o => /all of the above|none of the above|both a and b|a and b/i.test(o))) return;
+    const seed = String(it.id).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) & 0x7fffffff, 17) || 1;
+    const perm = shuffle(it.opts.map((_, i) => i), seed); it.opts = perm.map(i => it.opts[i]);
+    it.a = it.t === 'ms' ? it.a.map(x => perm.indexOf(x)).sort((x, y) => x - y) : perm.indexOf(it.a); it._sh = 1; });
   // one-time clean-up: written questions were wrongly added to the notebook while ticking (bug fixed)
   if (!store.get('fix-written-1', false)) { const m0 = store.get('mistakes', []); const m1 = m0.filter(x => !REG[x] || !['write', 'diff'].includes(REG[x].t)); if (m1.length !== m0.length) store.set('mistakes', m1); store.set('fix-written-1', true); }
 
@@ -1188,7 +1251,7 @@ function bootOS() {
       Object.entries(LECT).forEach(([k, L]) => row('#' + k, L.ln, L.name, L.items));
       row('#all', 'Mix', 'Mixed review', ALLX);
       PAPERS.forEach(P => row('#' + P.id, P.ln, P.title, P.qs.flatMap(q => q.items)));
-      sec.append(h('h2', {}, 'Your progress'), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
+      sec.append(h('h2', {}, 'Your progress'), h('div', { class: 'ctl' }, resetBtn(null, '🔄 Clear ALL my answers (start the whole page again)')), h('p', { class: 'small muted' }, 'Answered = questions you checked at least once. Correct = of those, how many were right the last time. Red or orange = go back to that lecture.'), h('div', { class: 'tblwrap' }, tb));
       sec.append(h('h2', {}, 'How to use it'), h('ol', {}, h('li', { html: 'Do the lectures in order. Each lecture page has <b>all question types</b> on that lecture. Choices and blanks are marked as soon as you answer.' }), h('li', { html: 'For written questions, write first (on the page, on paper, or with the pencil), then open the model answer and tick the points you wrote.' }), h('li', { html: 'Then do the <b>Mixed review</b>, <b>All definitions</b> and <b>All differences</b>: they put the six lectures together.' }), h('li', { html: 'Before the midterm, take <b>Quiz A, B and C</b> with the clock (each has different questions), then the <b>Mock Midterm</b> 2–3 days before the exam. Use the ✎ pencil button to write answers by hand, like in the exam.' }), h('li', { html: 'Anything you get wrong goes to the <b>Mistakes notebook</b>. It leaves after you get it right twice.' })));
       sec.append(h('div', { class: 'box' }, h('div', { class: 'bt' }, 'Typing tips'), h('p', { class: 'small', html: 'Blanks accept the usual spellings (e.g. "ROM" or "EPROM"). Capital letters and spaces do not matter.' })));
     } else if (id.startsWith('learn-')) {
@@ -1196,9 +1259,7 @@ function bootOS() {
       LectureText(sec, id.slice(6));
     } else if (L) {
       sec.append(headEl(`Lecture ${L.ln.slice(1)} · CSAI 350 Operating Systems`, L.name, `${L.items.length} questions. Covers: ${L.covers}.`));
-      const bReset = h('button', { class: 'btn ghost', type: 'button' }, 'Clear my answers on this lecture and start again');
-      bReset.onclick = () => { if (!confirm('Clear all your answers on this lecture? (Your progress numbers and Mistakes notebook stay.)')) return; const ids = new Set(L.items.map(x => SP + x.id + '-')); Object.keys(localStorage).filter(k => [...ids].some(p => k.startsWith(p)) && !/-pen$/.test(k)).forEach(k => localStorage.removeItem(k)); render(id); };
-      sec.append(h('div', { class: 'ctl' }, bReset, h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(L.items), h('span', { class: 'small muted' }, 'Your answers stay here when you leave and come back.')));
       Practice(sec, L.items);
     } else if (id === 'all') {
       sec.append(headEl('All lectures together', 'Mixed review', 'Questions that connect several lectures, then a random shuffle of everything.'));
@@ -1216,6 +1277,7 @@ function bootOS() {
       SchedLab(sec);
     } else if (P) {
       sec.append(headEl('Quiz before the midterm', P.title, P.sub));
+      sec.append(h('div', { class: 'ctl' }, resetBtn(P.qs.flatMap(q => q.items), '🔄 Clear my answers on this paper')));
       Paper(sec, P);
     } else if (id === 'mistakes') {
       sec.append(headEl('Review', 'Mistakes notebook', 'Every question you got wrong, in one place. A question leaves after you answer it right twice.'));
@@ -1290,25 +1352,25 @@ items: [
   M('Which component controls and coordinates the use of hardware among applications and users?', ['Hardware', 'Operating system', 'Compiler', 'Application programs'], 1),
   M('"Decides between conflicting requests for efficient and fair resource use" describes the OS as a ___.', ['Control program', 'Resource allocator', 'Bootstrap program', 'Device controller'], 1),
   M('"Controls execution of programs to prevent errors and improper use of the computer" describes the OS as a ___.', ['Resource allocator', 'Control program', 'Shell', 'Kernel module'], 1),
-  M('Which one is NOT one of the three operating system goals?', ['Execute user programs', 'Make the computer system convenient to use', 'Use the hardware in an efficient manner', 'Increase the price of hardware'], 3),
+  M('Which one is NOT one of the three operating system goals?', ['Increase the price of hardware', 'Execute user programs and make solving user problems easier', 'Make the computer system convenient to use', 'Use the computer hardware in an efficient manner'], 0),
   M('The bootstrap program is typically stored in ___.', ['RAM', 'ROM or EPROM', 'Cache', 'Hard disk only'], 1, 'It is stored in ROM or EPROM, generally known as firmware.'),
   M('The bootstrap program is loaded at ___.', ['Power-up or reboot', 'Every context switch', 'Every system call', 'Shutdown'], 0),
-  M('The last job of the bootstrap program is to ___.', ['Format the disk', 'Load the operating system kernel and start its execution', 'Start the web browser', 'Delete temporary files'], 1),
+  M('The last job of the bootstrap program is to ___.', ['Load the operating system kernel and start its execution', 'Initialize all aspects of the system, from CPU registers to device controllers', 'Load the system programs and start the shell', 'Locate the operating system on the disk and check its integrity'], 0),
   M('A device controller informs the CPU that it has finished its operation by causing ___.', ['A trap', 'An interrupt', 'A context switch', 'A deadlock'], 1),
   M('Each device controller has a local ___.', ['Buffer', 'Kernel', 'Shell', 'Scheduler'], 0),
   M('An operating system is ___ driven.', ['Event', 'Kernel', 'Interrupt', 'Software'], 2, 'The slides: "Interrupt driven (hardware and software)".'),
   M('A software interrupt is also called ___.', ['A DMA', 'An exception or trap', 'A bootstrap', 'A buffer'], 1),
-  M('Division by zero causes ___.', ['A hardware interrupt', 'A software interrupt (exception)', 'A context switch only', 'Nothing'], 1),
+  M('Division by zero causes ___.', ['A software interrupt (exception)', 'A hardware interrupt', 'A system call', 'A context switch'], 0),
   M('Multiprocessor systems are also known as ___ systems.', ['Parallel', 'Batch', 'Embedded', 'Distributed'], 0),
   M('In ___ multiprocessing, each processor performs all tasks.', ['Asymmetric', 'Symmetric', 'Clustered', 'Batch'], 1),
   M('In ___ multiprocessing, each processor is assigned a specific task.', ['Symmetric', 'Asymmetric', 'Timesharing', 'Real-time'], 1),
-  M('Which is NOT an advantage of multiprocessor systems?', ['Increased throughput', 'Economy of scale', 'Increased reliability', 'No need for an operating system'], 3),
+  M('Which is NOT an advantage of multiprocessor systems?', ['Lower cost per processor than a single processor', 'Increased throughput', 'Economy of scale', 'Increased reliability'], 0),
   M('"Graceful degradation or fault tolerance" is an example of ___.', ['Increased throughput', 'Economy of scale', 'Increased reliability', 'Convenience'], 2),
   M('Clustered systems usually share storage via a ___.', ['LAN', 'Storage-area network (SAN)', 'Bus', 'Pipe'], 1),
   M('In asymmetric clustering, one machine is in ___ mode.', ['Hot-standby', 'Kernel', 'User', 'Batch'], 0),
   M('Some clusters use a ___ to avoid conflicting operations.', ['Distributed lock manager (DLM)', 'Bootstrap', 'Dispatcher', 'Shell'], 0),
-  M('Multiprogramming organizes jobs so that ___.', ['The user can play games', 'The CPU always has one to execute', 'Only one job is in memory', 'The disk is never used'], 1),
-  M('In multiprogramming, when a job has to wait (for I/O), the OS ___.', ['Shuts down', 'Switches to another job', 'Restarts the computer', 'Deletes the job'], 1),
+  M('Multiprogramming organizes jobs so that ___.', ['The CPU always has one to execute', 'Each job has its own CPU', 'Only one job is in memory at a time', 'All jobs finish at the same time'], 0),
+  M('In multiprogramming, when a job has to wait (for I/O), the OS ___.', ['Switches to another job', 'Waits with the job until the I/O finishes', 'Terminates the job and starts the next one', 'Moves the job to the disk and reloads it later'], 0),
   M('Timesharing (multitasking) is a logical extension in which the CPU switches ___ so frequently that users can interact with each job.', ['Contexts', 'Requests', 'Jobs', 'Interrupts'], 2),
   M('Which cloud model provides servers or storage over the Internet?', ['SaaS', 'PaaS', 'IaaS', 'DaaS'], 2),
   M('A word processor available over the Internet is an example of ___.', ['SaaS', 'PaaS', 'IaaS', 'Private cloud'], 0),
@@ -1319,7 +1381,7 @@ items: [
   M('Skype (Voice over IP) is given as an example of ___.', ['Client-server', 'Peer-to-peer', 'Real-time embedded', 'Mainframe'], 1),
   M('Running Windows as a guest on a Mac OS X host is an example of ___.', ['Virtualization', 'Clustering', 'Multiprogramming', 'Peer-to-peer'], 0),
   M('The most common form of computers is ___.', ['Mainframes', 'Real-time embedded systems', 'Laptops', 'Servers'], 1),
-  M('A real-time OS has ___.', ['No time constraints', 'Well-defined fixed time constraints', 'Only a GUI', 'No kernel'], 1),
+  M('A real-time OS has ___.', ['Well-defined fixed time constraints', 'Soft time constraints only', 'No time constraints but high throughput', 'Time constraints only for I/O'], 0),
   M('GNU/Linux and BSD UNIX are examples of ___ operating systems.', ['Closed-source', 'Open-source', 'Real-time only', 'Batch'], 1),
   M('The "copyleft" GNU Public License (GPL) was started by ___.', ['Microsoft', 'Free Software Foundation (FSF)', 'Apple', 'Xerox PARC'], 1),
   M('Which network covers the smallest area?', ['PAN', 'LAN', 'MAN', 'WAN'], 0),
@@ -1408,17 +1470,17 @@ items: [
   M('Communications between processes may be via shared memory or ___.', ['Message passing', 'Interrupts', 'Bootstrap', 'Swapping'], 0),
   M('Which OS service is for the efficient operation of the system itself (not directly for the user)?', ['User interface', 'File-system manipulation', 'Resource allocation', 'Program execution'], 2),
   M('___ allows direct command entry.', ['GUI', 'Shell', 'DMA', 'CLI'], 3),
-  M('The shell primarily ___.', ['Draws icons', 'Fetches a command from the user and executes it', 'Schedules processes', 'Manages memory'], 1),
+  M('The shell primarily ___.', ['Fetches a command from the user and executes it', 'Schedules processes and allocates the CPU', 'Draws windows and icons on the screen', 'Manages the files on the disk'], 0),
   M('The GUI was invented at ___.', ['Microsoft', 'Xerox PARC', 'Apple', 'Bell Labs'], 1),
   M('Mac OS X\'s GUI is called ___.', ['GNOME', 'Aero', 'Aqua', 'KDE'], 2),
-  M('Which is NOT a way to act on a touchscreen interface?', ['Gestures', 'Virtual keyboard', 'Voice commands', 'Mouse right-click'], 3),
+  M('Which is NOT a way to act on a touchscreen interface?', ['Mouse right-click', 'Gestures', 'Virtual keyboard', 'Voice commands'], 0),
   M('Accessing the services of the operating system is achieved via system ___.', ['Kernel', 'APIs', 'Standard C library', 'Calls'], 3),
   M('System calls are mostly accessed by programs via a high-level ___.', ['API', 'GUI', 'Shell', 'Bootstrap'], 0),
   M('Which API is used by UNIX, Linux and Mac OS X?', ['Win32 API', 'POSIX API', 'Java API', 'Cocoa API'], 1),
-  M('System calls are typically written in ___.', ['Assembly only', 'C or C++', 'Python', 'HTML'], 1),
+  M('System calls are typically written in ___.', ['C or C++', 'Assembly only', 'Java or C#', 'Python or Perl'], 0),
   M('The system-call interface maintains a table indexed by ___.', ['The process id', 'The number associated with each system call', 'The user name', 'The file name'], 1),
-  M('The simplest way to pass parameters to a system call is ___.', ['In registers', 'In a block in memory', 'On the stack', 'In a file'], 0),
-  M('Linux and Solaris pass system-call parameters ___.', ['Only in registers', 'In a block (table) in memory, with its address in a register', 'In a pipe', 'On the network'], 1),
+  M('The simplest way to pass parameters to a system call is ___.', ['In registers', 'In a block in memory', 'On the stack', 'In a table addressed by a register'], 0),
+  M('Linux and Solaris pass system-call parameters ___.', ['In a block in memory, with its address in a register', 'In registers only', 'On the stack, pushed by the program and popped by the OS', 'In a table stored in the PCB'], 0),
   M('"create process, terminate process, load, execute, wait for time" belong to which type of system calls?', ['Process control', 'File management', 'Device management', 'Communications'], 0),
   M('"request device, release device, logically attach or detach devices" belong to ___.', ['File management', 'Device management', 'Information maintenance', 'Protection'], 1),
   M('"get time or date, set system data" belong to ___.', ['Information maintenance', 'Communications', 'Protection', 'Process control'], 0),
@@ -1427,13 +1489,13 @@ items: [
   M('In the standard C library example, printf() calls the ___ system call.', ['read()', 'write()', 'open()', 'fork()'], 1),
   M('Most users\' view of the operating system is defined by ___.', ['System calls', 'System programs', 'The kernel', 'Hardware'], 1),
   M('MS-DOS has a ___ structure.', ['Simple', 'Layered', 'Microkernel', 'Hybrid'], 0),
-  M('MS-DOS was written to provide ___.', ['The best security', 'The most functionality in the least space', 'Many layers', 'Message passing'], 1),
+  M('MS-DOS was written to provide ___.', ['The most functionality in the least space', 'The most security in the least space', 'The most layers with the least coupling', 'The most portability with the least code'], 0),
   M('The original UNIX consists of two separable parts: systems programs and ___.', ['The shell', 'The kernel', 'The GUI', 'The bootstrap'], 1),
   M('In the layered approach, layer 0 is ___.', ['The user interface', 'The hardware', 'The kernel', 'The shell'], 1),
   M('In the layered approach, the highest layer (layer N) is ___.', ['The hardware', 'The user interface', 'Memory management', 'The CPU scheduler'], 1),
   M('Mach is an example of a ___ kernel.', ['Monolithic', 'Micro', 'Layered', 'Simple'], 1),
   M('In a microkernel, user modules communicate using ___.', ['Shared variables', 'Message passing', 'Interrupts', 'The stack'], 1),
-  M('Which is NOT a benefit of the microkernel?', ['Easier to extend', 'Easier to port', 'More reliable', 'Faster because everything runs in kernel mode'], 3, 'It is the opposite: less code runs in kernel mode.'),
+  M('Which is NOT a benefit of the microkernel?', ['Faster because everything runs in kernel mode', 'Easier to extend', 'Easier to port to new architectures', 'More reliable and more secure'], 0, 'It is the opposite: less code runs in kernel mode.'),
   M('Linux and Solaris implement loadable kernel ___.', ['Layers', 'Modules', 'Pipes', 'Shells'], 1),
   M('Most modern operating systems are ___.', ['Pure layered', 'Hybrid', 'Pure microkernel', 'Simple structure'], 1),
   M('Windows is mostly monolithic plus ___ for different subsystem personalities.', ['Layers', 'Microkernel', 'Modules', 'Batch'], 1),
@@ -1443,7 +1505,7 @@ items: [
   M('A failure of an application can generate a ___ file capturing the memory of the process.', ['Log', 'Core dump', 'Crash dump', 'Swap'], 1),
   M('An operating system failure can generate a ___ file containing kernel memory.', ['Core dump', 'Crash dump', 'Log', 'Pipe'], 1),
   M('Windows Task Manager is an example of a tool for ___.', ['Debugging', 'Performance tuning', 'Bootstrapping', 'Compiling'], 1),
-  M('The lowest levels of an OS are usually written in ___.', ['Assembly', 'C', 'Python', 'Java'], 0),
+  M('The lowest levels of an OS are usually written in ___.', ['Assembly', 'C', 'C++', 'Machine code'], 0),
 
   T('Almost all operating systems have a user interface (UI).', true),
   T('The CLI is the only kind of user interface.', false, 'UI varies between <b>CLI, GUI and Batch</b>.'),
@@ -1554,7 +1616,7 @@ items: [
   M('A parent terminates the execution of a child using ___.', ['exit()', 'abort()', 'wait()', 'exec()'], 1),
   M('A process that has terminated but whose parent has not invoked wait() is a ___.', ['Orphan', 'Zombie', 'Daemon', 'Child'], 1),
   M('If the parent terminated without invoking wait(), the process is an ___.', ['Orphan', 'Zombie', 'Idle', 'Init'], 0),
-  M('Which is NOT a reason for cooperating processes?', ['Information sharing', 'Computation speedup', 'Modularity', 'Increasing context-switch time'], 3),
+  M('Which is NOT a reason for cooperating processes?', ['Reducing context-switch time', 'Information sharing', 'Computation speedup', 'Modularity'], 0),
   M('The two models of IPC are ___.', ['Pipes and sockets', 'Shared memory and message passing', 'Fork and exec', 'RPC and stubs'], 1),
   M('In shared-memory IPC, communication is under the control of ___.', ['The OS', 'The user processes', 'The hardware', 'The network'], 1),
   M('The two operations provided by the message-passing IPC facility are ___.', ['wait() and signal()', 'send(message) and receive(message)', 'fork() and exec()', 'acquire() and release()'], 1),
@@ -1564,8 +1626,8 @@ items: [
   M('A connection-oriented socket uses ___.', ['UDP', 'TCP', 'Multicast', 'RPC'], 1),
   M('In RPC, the client-side proxy for the actual procedure on the server is called a ___.', ['Port', 'Stub', 'Socket', 'Pipe'], 1),
   M('The client-side stub locates the server and ___ the parameters.', ['Deletes', 'Marshals', 'Encrypts', 'Forks'], 1),
-  M('Ordinary pipes are ___.', ['Bidirectional and need no relationship', 'Unidirectional and require a parent-child relationship', 'Network-only', 'Only on Windows'], 1),
-  M('Which pipes can be used without a parent-child relationship?', ['Ordinary pipes', 'Named pipes', 'Anonymous pipes', 'None'], 1),
+  M('Ordinary pipes are ___.', ['Unidirectional and require a parent-child relationship', 'Bidirectional and require a parent-child relationship', 'Unidirectional and need no relationship', 'Bidirectional and need no relationship'], 0),
+  M('Which pipes can be used without a parent-child relationship?', ['Named pipes', 'Ordinary pipes', 'Anonymous pipes', 'Unidirectional pipes'], 0),
   M('In an ordinary pipe, the producer writes to the ___ end.', ['Read', 'Write', 'Both', 'Middle'], 1),
 
   T('A program is an active entity and a process is a passive entity.', false, 'A program is <b>passive</b> (on disk); a process is <b>active</b> (executing in memory).'),
@@ -1660,28 +1722,28 @@ items: [
   M('A thread is the fundamental unit of ___.', ['Memory allocation', 'CPU utilization', 'File storage', 'I/O'], 1),
   M('Which one does a thread NOT share with other threads of the same process?', ['Code section', 'Data section', 'Open files', 'Stack'], 3),
   M('A thread comprises a thread ID, a program counter, a register set and a ___.', ['Heap', 'Stack', 'Data section', 'File table'], 1),
-  M('Which is cheaper?', ['Process creation', 'Thread creation', 'Both are the same', 'Neither'], 1),
+  M('Which is cheaper?', ['Thread creation', 'Process creation', 'Both cost the same', 'Context switching'], 0),
   M('Distributing subsets of the same data across cores, with the same operation on each, is ___.', ['Task parallelism', 'Data parallelism', 'Concurrency', 'Multiprogramming'], 1),
   M('Distributing tasks across cores, each core performing a unique operation, is ___.', ['Data parallelism', 'Task parallelism', 'Time sharing', 'Swapping'], 1),
   M('Supporting more than one task making progress on a single core is ___.', ['Parallelism', 'Concurrency', 'Clustering', 'Multicore'], 1),
   M('Performing more than one task simultaneously requires ___.', ['A single core', 'Multiple cores (parallelism)', 'A pipe', 'A semaphore'], 1),
-  M('Which is NOT a challenge of multicore programming?', ['Dividing activities', 'Balance', 'Data splitting', 'Booting'], 3),
+  M('Which is NOT a challenge of multicore programming?', ['Booting', 'Dividing activities', 'Balance', 'Data splitting'], 0),
   M('"Continued execution of a program if part of it is blocked" is the ___ benefit of threads.', ['Responsiveness', 'Resource sharing', 'Economy', 'Scalability'], 0),
   M('"Threads may run in parallel on different processors" is the ___ benefit.', ['Economy', 'Scalability', 'Responsiveness', 'Protection'], 1),
   M('"Thread creation is cheaper than process creation" is the ___ benefit.', ['Economy', 'Scalability', 'Resource sharing', 'Responsiveness'], 0),
   M('User threads are managed by ___.', ['The kernel', 'A user-level threads library', 'The bootstrap', 'The hardware'], 1),
-  M('Which is NOT one of the three primary thread libraries?', ['POSIX Pthreads', 'Windows threads', 'Java threads', 'Dalvik threads'], 3),
-  M('In the many-to-one model, ___.', ['One thread blocking causes all to block', 'Each user thread has its own kernel thread', 'There is no kernel thread', 'Threads always run in parallel'], 0),
+  M('Which is NOT one of the three primary thread libraries?', ['Dalvik threads', 'POSIX Pthreads', 'Windows threads', 'Java threads'], 0),
+  M('In the many-to-one model, ___.', ['One thread blocking causes all to block', 'Each user thread has its own kernel thread', 'Several kernel threads serve each user thread', 'Threads may run in parallel on multiple cores'], 0),
   M('Solaris Green Threads and GNU Portable Threads use the ___ model.', ['One-to-one', 'Many-to-one', 'Many-to-many', 'Two-level'], 1),
   M('Windows and Linux use the ___ model.', ['Many-to-one', 'One-to-one', 'Many-to-many', 'One-to-many'], 1),
-  M('In the one-to-one model, creating a user-level thread ___.', ['Creates nothing in the kernel', 'Creates a kernel thread', 'Creates a process', 'Blocks all threads'], 1),
+  M('In the one-to-one model, creating a user-level thread ___.', ['Creates a kernel thread', 'Creates no kernel thread', 'Creates a new process', 'Creates a thread pool'], 0),
   M('Which model allows the OS to create a sufficient number of kernel threads?', ['Many-to-one', 'One-to-one', 'Many-to-many', 'None'], 2),
   M('Windows with the ThreadFiber package uses the ___ model.', ['Many-to-many', 'One-to-one', 'Many-to-one', 'Layered'], 0),
   M('Pthreads is a ___ standard.', ['Windows', 'POSIX (IEEE 1003.1c)', 'Java', 'ISO C'], 1),
   M('To wait for several threads, Pthreads uses ___ inside a for loop.', ['pthread_create()', 'pthread_join()', 'pthread_cancel()', 'fork()'], 1),
   M('Terminating a thread before it has finished is called thread ___.', ['Joining', 'Cancellation', 'Creation', 'Mapping'], 1),
   M('Oracle SPARC T4 has 8 cores and 8 hardware threads per core, so it has ___ hardware threads.', ['16', '64', '8', '32'], 1),
-  M('In the many-to-one model, multiple threads may NOT run in parallel on a multicore system because ___.', ['They share a stack', 'Only one may be in the kernel at a time', 'They have no PC', 'Pthreads forbids it'], 1),
+  M('In the many-to-one model, multiple threads may NOT run in parallel on a multicore system because ___.', ['Only one may be in the kernel at a time', 'They share a single program counter', 'They share a single stack', 'The library forbids it'], 0),
 
   T('A thread has its own program counter, registers and stack.', true),
   T('Threads of the same process share code, data and open files.', true),
@@ -1761,7 +1823,7 @@ items: [
   M('Which criterion should be MINIMIZED?', ['CPU utilization', 'Throughput', 'Waiting time', 'None'], 2),
   M('"Short process behind long process" in FCFS is called the ___.', ['Starvation', 'Convoy effect', 'Aging', 'Thrashing'], 1),
   M('Which algorithm gives the minimum average waiting time for a given set of processes?', ['FCFS', 'SJF', 'Round Robin', 'Priority'], 1),
-  M('The difficulty of SJF is ___.', ['It is not optimal', 'Knowing the length of the next CPU request', 'Starvation never happens', 'It needs a time quantum'], 1),
+  M('The difficulty of SJF is ___.', ['Knowing the length of the next CPU request', 'Knowing the arrival time of the next process', 'Avoiding the convoy effect', 'Choosing the time quantum'], 0),
   M('The next CPU burst is generally predicted as an ___ average of previous bursts.', ['Arithmetic', 'Exponential', 'Weighted harmonic', 'Geometric'], 1),
   M('In priority scheduling (as in the lecture), the highest priority is ___.', ['The largest integer', 'The smallest integer', 'Zero only', 'Random'], 1),
   M('SJF is priority scheduling where priority is the ___ of the predicted next CPU burst time.', ['Same', 'Inverse', 'Square', 'Double'], 1),
@@ -1771,10 +1833,10 @@ items: [
   M('The time quantum is usually ___.', ['1–5 microseconds', '10–100 milliseconds', '1–10 seconds', '1 minute'], 1),
   M('In RR with n processes and quantum q, no process waits more than ___.', ['nq', '(n−1)q', 'q', 'n/q'], 1),
   M('If q is very large, RR becomes ___.', ['SJF', 'FIFO (FCFS)', 'Priority', 'Multilevel queue'], 1),
-  M('If q is very small, ___.', ['RR becomes FCFS', 'Context-switch overhead is too high', 'Starvation happens', 'Throughput increases a lot'], 1),
-  M('Compared to SJF, RR typically has ___.', ['Lower turnaround, worse response', 'Higher average turnaround, better response', 'Same everything', 'No context switches'], 1),
+  M('If q is very small, ___.', ['Context-switch overhead is too high', 'RR becomes FCFS', 'Starvation of long processes happens', 'Turnaround time becomes minimal'], 0),
+  M('Compared to SJF, RR typically has ___.', ['Higher average turnaround, better response', 'Lower average turnaround, worse response', 'Higher average turnaround, worse response', 'Lower average turnaround, better response'], 0),
   M('In a multilevel queue, the foreground (interactive) queue typically uses ___ and the background (batch) queue uses ___.', ['FCFS, RR', 'RR, FCFS', 'SJF, RR', 'Priority, SJF'], 1),
-  M('In a multilevel queue, a process ___.', ['Moves freely between queues', 'Is permanently in a given queue', 'Has no queue', 'Is in all queues'], 1),
+  M('In a multilevel queue, a process ___.', ['Is permanently assigned to one queue', 'Moves between queues as its priority changes', 'Starts in the lowest queue and moves up', 'Is placed in the queue chosen by the user'], 0),
   M('In which scheduling can a process move between queues (so aging can be implemented)?', ['Multilevel queue', 'Multilevel feedback queue', 'FCFS', 'SJF'], 1),
   M('In the multilevel feedback example, Q0 is RR with quantum ___ ms.', ['4', '8', '16', '20'], 1),
   M('In the multilevel feedback example, a job that does not finish in Q1 is moved to ___.', ['Q0', 'Q2 (FCFS)', 'The job queue', 'The device queue'], 1),
@@ -1867,7 +1929,7 @@ items: [
   M('Which kernel is essentially free of race conditions in kernel mode?', ['Preemptive', 'Non-preemptive', 'Microkernel', 'Hybrid'], 1),
   M('On uniprocessors, the critical-section problem could be solved by ___.', ['Disabling interrupts', 'Adding more CPUs', 'Swapping', 'Increasing the quantum'], 0),
   M('Atomic means ___.', ['Very fast', 'Non-interruptible', 'Small', 'Shared'], 1),
-  M('Modern hardware provides atomic instructions to either test a memory word and set its value, or ___.', ['Swap the contents of two memory words', 'Disable the cache', 'Reboot', 'Fork a process'], 0),
+  M('Modern hardware provides atomic instructions to either test a memory word and set its value, or ___.', ['Swap the contents of two memory words', 'Compare two memory words', 'Clear a memory word', 'Lock a memory word'], 0),
   M('The simplest software tool to solve the critical-section problem is ___.', ['Semaphore', 'Mutex lock', 'Monitor', 'Pipe'], 1),
   M('A mutex lock uses a ___ variable to indicate if the lock is available.', ['Integer', 'Boolean', 'String', 'Float'], 1),
   M('A mutex lock that uses busy waiting is called a ___.', ['Semaphore', 'Spinlock', 'Monitor', 'Barrier'], 1),
@@ -1876,7 +1938,7 @@ items: [
   M('wait(S) ___.', ['Increments S', 'Busy-waits while S ≤ 0, then decrements S', 'Sets S to 0', 'Sets S to 1'], 1),
   M('signal(S) ___.', ['Decrements S', 'Increments S', 'Blocks', 'Resets S'], 1),
   M('A binary semaphore is the same as a ___.', ['Counting semaphore', 'Mutex lock', 'Pipe', 'Monitor'], 1),
-  M('A counting semaphore\'s value ranges over ___.', ['0 and 1 only', 'An unrestricted domain', 'Negative numbers only', 'Booleans'], 1),
+  M('A counting semaphore\'s value ranges over ___.', ['An unrestricted domain', '0 and 1 only', 'Non-negative integers only', 'The number of processes'], 0),
   M('To make S1 (in P1) happen before S2 (in P2), the semaphore synch is initialized to ___.', ['0', '1', '2', '−1'], 0),
   M('"Two or more processes are waiting indefinitely for an event that can be caused only by one of the waiting processes" is ___.', ['Starvation', 'Deadlock', 'Race condition', 'Priority inversion'], 1),
   M('Indefinite blocking, where a process is never removed from the semaphore queue, is ___.', ['Deadlock', 'Starvation', 'Aging', 'Spinning'], 1),
@@ -2037,10 +2099,10 @@ const PAPERS = [
   ]},
   { id: 'qb', ln: 'B', title: 'Practice Quiz B', sub: 'Lectures 1–6, different questions from Quiz A. About 35 marks, 40 minutes.', minutes: 40, qs: [
     { title: 'Choose the correct answer', items: [
-      M('A real-time OS is used when ___.', ['There are no deadlines', 'Processing must be done within fixed time constraints', 'Only batch jobs run', 'There is no hardware'], 1),
+      M('A real-time OS is used when ___.', ['Processing must be done within fixed time constraints', 'Many users share the computer at the same time', 'Large batch jobs run without user interaction', 'Programs must run on many kinds of hardware'], 0),
       M('Which system call type includes "logically attach or detach devices"?', ['Device management', 'File management', 'Protection', 'Communications'], 0),
-      M('Chrome\'s plug-in process exists ___.', ['One per website', 'One for each type of plug-in', 'Only one for all plug-ins', 'Only in the kernel'], 1),
-      M('Many-to-many allows ___.', ['Only one kernel thread', 'The OS to create a sufficient number of kernel threads', 'No user threads', 'Only one user thread'], 1),
+      M('Chrome\'s plug-in process exists ___.', ['One for each type of plug-in', 'One per website', 'One for all plug-ins', 'One per browser tab'], 0),
+      M('Many-to-many allows ___.', ['The OS to create a sufficient number of kernel threads', 'Each user thread to have its own kernel thread', 'All user threads to share one kernel thread', 'User threads to run without any kernel threads'], 0),
       M('In priority scheduling with "smallest integer = highest priority", priority 1 runs ___ priority 4.', ['After', 'Before', 'At the same time as', 'Never with'], 1),
       M('signal(S) on a semaphore ___.', ['Decrements S', 'Increments S', 'Blocks the caller', 'Deletes S'], 1),
       M('A socket 192.168.1.5:80 refers to ___.', ['Port 192 on host 80', 'Port 80 on host 192.168.1.5', 'Process 80', 'Pipe 80'], 1),
@@ -2072,8 +2134,8 @@ const PAPERS = [
     { title: 'Choose the correct answer', items: [
       M('Handheld computers are optimized for ___.', ['Throughput', 'Usability and battery life', 'Many users', 'Batch jobs'], 1),
       M('The Java API is used for the ___.', ['Windows kernel', 'Java virtual machine (JVM)', 'UNIX shell', 'BIOS'], 1),
-      M('Ports below 1024 are ___.', ['Private', 'Well known, used for standard services', 'Forbidden', 'For UDP only'], 1),
-      M('"Answer a network request" in a separate thread improves ___.', ['Responsiveness', 'Accounting', 'Booting', 'Security'], 0),
+      M('Ports below 1024 are ___.', ['Well known, used for standard services', 'Private, used by user applications', 'Reserved for UDP only', 'Reserved for the local host only'], 0),
+      M('"Answer a network request" in a separate thread improves ___.', ['Responsiveness', 'Economy', 'Scalability', 'Resource sharing'], 0),
       M('In the multilevel queue example, batch processes have the ___ priority.', ['Highest', 'Lowest', 'Same as real-time', 'Same as system'], 1),
       M('Which can cause deadlock with two semaphores S and Q?', ['Both processes call wait in the same order', 'The processes call wait(S), wait(Q) in opposite orders', 'Both call signal only', 'S and Q initialized to 0 and never used'], 1)
     ] },
@@ -2244,9 +2306,9 @@ PA('qc').qs.push({ title: 'Trace the code', items: [NUM('How many times is "X" p
 /* ===== full mock midterm ===== */
 PAPERS.push({ id: 'mid', ln: 'Mid', title: 'Mock Midterm (full length)', sub: 'Lectures 1–6, the size of a real midterm. About 60 marks, 90 minutes. Take it 2–3 days before the exam, in one sitting, with the clock.', minutes: 90, qs: [
   { title: 'Choose the correct answer', items: [
-    M('The OS as a "resource allocator" ___.', ['Prevents improper use', 'Decides between conflicting requests for efficient and fair resource use', 'Loads the kernel', 'Draws the GUI'], 1),
+    M('The OS as a "resource allocator" ___.', ['Decides between conflicting requests for efficient and fair resource use', 'Controls the execution of programs to prevent errors and improper use', 'Loads the kernel and starts its execution', 'Provides the basic computing resources'], 0),
     M('Which service belongs to the efficient operation of the system itself?', ['File-system manipulation', 'Communications', 'Accounting', 'User interface'], 2),
-    M('Which is NOT a type of system call?', ['Process control', 'Device management', 'Communications', 'Context switching'], 3),
+    M('Which is NOT a type of system call?', ['Context switching', 'Process control', 'Device management', 'Communications'], 0),
     M('The Chrome process that is created once per website is the ___.', ['Browser', 'Renderer', 'Plug-in', 'Kernel'], 1),
     M('Which part of the PCB tells where the next instruction is?', ['Accounting information', 'Program counter', 'I/O status', 'Process state'], 1),
     M('A thread shares with its peers ___.', ['Its stack', 'Its registers', 'The code section', 'Its program counter'], 2),
@@ -2305,15 +2367,15 @@ PAPERS.push({ id: 'mid', ln: 'Mid', title: 'Mock Midterm (full length)', sub: 'L
 
 /* gap fill after the slide-by-slide coverage check */
 LECT.l1.items.push(
-  M('A dual-core design places ___.', ['Two computers in one room', 'Two cores (CPUs) on a single chip', 'Two operating systems on one disk', 'Two users on one terminal'], 1),
+  M('A dual-core design places ___.', ['Two cores (CPUs) on a single chip', 'Two chips on a single board', 'Two processors sharing one core', 'Two threads on a single core'], 0),
   T('Multi-chip and multicore systems are both forms of multiprocessor systems.', true),
   DIFF('multi-chip system', 'multicore system', [['CPUs are', 'On separate chips', 'Several cores on one chip'], ['Communication', 'Slower (between chips)', 'Faster (on the same chip)'], ['Power', 'More', 'Less']]),
   M('In the traditional computing environment, ___ provide web access to internal systems.', ['Portals', 'Pipes', 'Stubs', 'Sockets'], 0),
   M('In the traditional environment, network computers (clients) are like ___.', ['Mainframes', 'Web terminals', 'Servers', 'Clusters'], 1),
   T('Even home systems use firewalls to protect home computers from Internet attacks.', true),
-  M('Which is an extra OS feature of mobile devices compared with a traditional laptop?', ['A keyboard', 'GPS and gyroscope', 'A hard disk', 'A shell'], 1),
-  M('The extra features of mobile devices allow new types of apps like ___.', ['Batch jobs', 'Augmented reality', 'Mainframe accounting', 'Command interpreters'], 1),
-  M('Mobile devices connect using ___.', ['IEEE 802.11 wireless or cellular data networks', 'Only Ethernet cables', 'SAN', 'Pipes'], 0),
+  M('Which is an extra OS feature of mobile devices compared with a traditional laptop?', ['GPS and gyroscope', 'Multitasking and virtual memory', 'A file system and a shell', 'Networking and a GUI'], 0),
+  M('The extra features of mobile devices allow new types of apps like ___.', ['Augmented reality', 'Word processing', 'Web browsing', 'Video playback'], 0),
+  M('Mobile devices connect using ___.', ['IEEE 802.11 wireless or cellular data networks', 'IEEE 802.3 Ethernet or cellular data networks', 'Bluetooth or infrared only', 'USB or Ethernet cables'], 0),
   C('The leaders of mobile operating systems are Apple ___ and Google ___.', [['iOS'], ['Android']]),
   DIFF('traditional computing', 'mobile computing', [['Devices', 'Stand-alone general-purpose machines, network computers', 'Smartphones, tablets'], ['Connection', 'Wired networks, portals, firewalls', 'IEEE 802.11 wireless or cellular data'], ['Extra features', '—', 'GPS, gyroscope → augmented reality apps'], ['Leading OS', 'Windows, Linux, Mac OS', 'Apple iOS, Google Android']])
 );
