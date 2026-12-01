@@ -339,6 +339,19 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 .rail .nav .ln{color:#E4BFCA}
 .rail .nav .ck{color:var(--ngu-green)} .rail .nav a.cur .ck{color:#1C2A1A}
 .rail .nav .grp{color:var(--ngu-cream);letter-spacing:.3em}
+.qtabwrap{margin-top:28px;border-top:2px solid var(--line,#e5d9dc);padding-top:14px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:6px 0}
+@media(max-width:600px){.qtabs button{padding:7px 11px;font-size:13px}}
+.qtabs button{border:1px solid var(--line,#ddd);background:transparent;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.qtabs button.on{background:var(--ngu,#7a0c2e);border-color:var(--ngu,#7a0c2e);color:#fff}
+.nav details.navg{margin:2px 0}
+.nav details.navg>summary.grp{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 8px;margin:4px 0 0;border-radius:8px;user-select:none}
+.nav details.navg>summary.grp::-webkit-details-marker{display:none}
+.nav details.navg>summary.grp::before{content:'▸';font-size:11px;transition:transform .15s}
+.nav details.navg[open]>summary.grp::before{transform:rotate(90deg)}
+.nav details.navg>summary.grp:hover{background:rgba(255,255,255,.08)}
+.nav details.navg>summary .gn{margin-left:auto;font-size:10px;opacity:.6;letter-spacing:0}
+.nav details.navg>a{margin-left:10px}
 @media (max-width:860px){.topbar{background:var(--ngu);border-bottom:3px solid var(--ngu-green)}.topbar .brand{color:#fff}}
 .btn,.chip,.whyb{border-radius:6px}
 .box{border-left:5px solid var(--accent)}
@@ -633,11 +646,11 @@ h2::after{content:"NEWGIZA UNIVERSITY";position:absolute;right:0;bottom:12px;fon
 <div class="lhead"><div class="eyebrow">NEWGIZA UNIVERSITY · Fall 2026</div><h1>Mariam's study room</h1><p class="lead">Choose a subject.</p></div>
 <div class="cards">
 <a class="scard" href="theory.html"><span class="code">CSAI 335</span><span class="nm">Theory of Computing</span><span class="ds">Lectures 1–12 explained step by step, machines you build and check, past midterms, quizzes.</span><span class="go">Open →</span></a>
-<a class="scard" href="os.html"><span class="code">CSAI 350</span><span class="nm">Operating Systems</span><span class="ds">Lectures 1–6 slide by slide with a simple explanation under every slide, then every type of question: MCQ, True/False, complete, define, differentiate, diagrams, scheduling problems, quizzes and a mock midterm.</span><span class="go">Open →</span></a>
-<a class="scard" href="ml.html"><span class="code">CSAI 420</span><span class="nm">Machine Learning</span><span class="ds">Lectures 1–6 explained step by step with a "why?" on every line and interactive plots, then every type of question, model comparisons, unlimited calculation problems, 3 quizzes and a mock midterm.</span><span class="go">Open →</span></a>
+<a class="scard" href="os.html"><span class="code">CSAI 350</span><span class="nm">Operating Systems</span><span class="ds">Lectures 1–7 slide by slide with a simple explanation under every slide, then every type of question: MCQ, True/False, complete, define, differentiate, diagrams, scheduling problems, quizzes and a mock midterm.</span><span class="go">Open →</span></a>
+<a class="scard" href="ml.html"><span class="code">CSAI 420</span><span class="nm">Machine Learning</span><span class="ds">Lectures 1–7 explained step by step with a "why?" on every line and interactive plots, then every type of question, model comparisons, unlimited calculation problems, 3 quizzes and a mock midterm.</span><span class="go">Open →</span></a>
 <a class="scard" href="pm.html"><span class="code">MGMT 313</span><span class="nm">Project Management</span><span class="ds">Weeks 1–6 slide by slide with a simple explanation under every slide, then questions on every slide: True/False with explanation, MCQ and essays, Exercise Sheet I with answers, and a mock midterm.</span><span class="go">Open →</span></a>
-<a class="scard" href="cy.html"><span class="code">CSAI 320</span><span class="nm">Cyber Security</span><span class="ds">The 6 lectures slide by slide with a simple explanation under every slide, a Wireshark filters cheat sheet, then MCQs on every line of the slides and every lab sheet, and a mock MCQ exam.</span><span class="go">Open →</span></a>
-<a class="scard" href="nw.html"><span class="code">ECEN 335</span><span class="nm">Computer Networks</span><span class="ds">Modules 1–7 and the Wireshark labs slide by slide with a simple explanation under every slide, the Packet Tracer labs explained, then MCQ, True/False, matching and drag &amp; drop on every slide and every lab, and a mock exam.</span><span class="go">Open →</span></a>
+<a class="scard" href="cy.html"><span class="code">CSAI 320</span><span class="nm">Cyber Security</span><span class="ds">The 7 lectures slide by slide with a simple explanation under every slide, a Wireshark filters cheat sheet, then MCQs on every line of the slides and every lab sheet, and a mock MCQ exam.</span><span class="go">Open →</span></a>
+<a class="scard" href="nw.html"><span class="code">ECEN 335</span><span class="nm">Computer Networks</span><span class="ds">Modules 1–10 and the Wireshark labs slide by slide with a simple explanation under every slide, the Packet Tracer labs explained, then MCQ, True/False, matching and drag &amp; drop on every slide and every lab, and a mock exam.</span><span class="go">Open →</span></a>
 </div></main>
 </body>
 </html>
